@@ -81,6 +81,12 @@ Abra `http://localhost:8080` (no celular, na mesma rede: `http://<ip-da-máquina
 
 Em produção, sirva o app por **HTTPS** (proxy com TLS na frente do nginx) e use `COOKIE_SECURE=true`.
 
+## Publicação
+
+Em produção o app roda no servidor compartilhado `servidor-apps` (Lightsail, proxy Caddy com
+HTTPS, domínio DuckDNS), com publicação automática a cada merge na `main`. Passo a passo em
+[docs/deploy.md](docs/deploy.md).
+
 ## Como rodar os testes
 
 Tudo em containers, sem JDK nem Node na máquina:

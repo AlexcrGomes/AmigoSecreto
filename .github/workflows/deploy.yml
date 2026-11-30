@@ -1,0 +1,48 @@
+# Publica no servidor compartilhado (servidor-apps) a cada merge na main. Os testes, a varredura
+# de segurança e a aprovação manual já rodaram no PR (ci.yml e security.yml), então aqui só se
+# conecta por SSH e executa scripts/deploy.sh. Passo a passo em docs/deploy.md.
+name: Publicação
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Nunca dois deploys ao mesmo tempo; um novo push espera o anterior terminar
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Publicar no servidor
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: production
+    steps:
+      - name: Verificar secrets
+        id: secrets
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          if [ -z "$DEPLOY_HOST" ]; then
+            echo "Secrets de deploy não configurados (docs/deploy.md); publicação pulada."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publicar por SSH
+        if: steps.secrets.outputs.skip != 'true'
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "deploy@$DEPLOY_HOST" \
+            'bash /opt/amigosecreto/scripts/deploy.sh'
