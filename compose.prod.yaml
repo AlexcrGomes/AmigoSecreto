@@ -1,0 +1,18 @@
+# Produção: usado junto com o compose.yaml, no servidor compartilhado (repositório servidor-apps).
+#   docker compose -f compose.yaml -f compose.prod.yaml up -d
+# O HTTPS e as portas 80/443 ficam com o proxy do servidor-apps (Caddy), que encaminha
+# amigo.<domínio> para o frontend pela rede externa "proxy". Nenhum serviço do Amigo Secreto
+# publica porta no servidor, e db/backend ficam só na rede interna do projeto.
+services:
+  frontend:
+    ports: !reset []
+    networks:
+      default:
+      proxy:
+        # Nome que o Caddyfile do servidor-apps usa: reverse_proxy amigo-web:8080
+        aliases: [amigo-web]
+
+networks:
+  proxy:
+    # Criada pelo scripts/server-setup.sh do servidor-apps
+    external: true
