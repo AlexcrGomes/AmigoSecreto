@@ -1,0 +1,162 @@
+openapi: 3.1.0
+info:
+  title: Amigo Secreto API — mudanças da feature 006
+  version: 1.4.0
+  description: |
+    Somente as rotas NOVAS da feature 006 (recuperação de senha). Todo o resto continua como em
+    specs/001 a 004 (contracts/openapi.yaml): erros RFC 9457 em pt-BR, prefixo `/api/v1`, CSRF em
+    escritas (o cliente chama `GET /auth/csrf` antes, como no login). As rotas valem pela união dos
+    arquivos. Mudança ADITIVA.
+
+    As três rotas são **públicas** (sem cookie de sessão) — emenda da Constituição III (research R74).
+    Nenhuma devolve dado de usuário, de grupo ou de sorteio.
+
+    ANTI-ENUMERAÇÃO (FR-003): `request` responde `202` sem corpo para e-mail com conta, sem conta,
+    de dependente ou acima do limite; o trabalho acontece depois da resposta (research R63).
+    O token viaja só no CORPO das requisições, nunca em URL (research R62).
+servers:
+  - url: /api/v1
+security: []
+tags:
+  - name: auth
+
+paths:
+  /auth/password-reset/request:
+    post:
+      tags: [auth]
+      summary: Pede o link de redefinição por e-mail (FR-001 a FR-005)
+      description: |
+        Valida só o formato do e-mail. Se houver conta (não dependente) e o limite permitir, gera um
+        link novo (invalidando o anterior) e o envia por e-mail. A resposta é idêntica em todos os
+        casos. Limites: 3 por hora por e-mail e 10 por hora por IP (research R65); acima disso a
+        resposta continua `202`, mas nada é enviado.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ForgotPasswordRequest' }
+      responses:
+        '202':
+          description: Pedido recebido. Se houver uma conta, a mensagem será enviada.
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/CsrfInvalid' }
+
+  /auth/password-reset/check:
+    post:
+      tags: [auth]
+      summary: Confere se o link ainda vale, sem consumi-lo (FR-010)
+      description: |
+        Usada ao abrir a tela de nova senha, para avisar logo de um link vencido, usado ou
+        inexistente. Não revela a conta nem o motivo. Cada falha conta no limite de 10 por 15 minutos
+        por IP (research R65).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CheckResetTokenRequest' }
+      responses:
+        '204':
+          description: O link vale
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/CsrfInvalid' }
+        '422': { $ref: '#/components/responses/ResetLinkInvalid' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /auth/password-reset/confirm:
+    post:
+      tags: [auth]
+      summary: Define a nova senha com o link (FR-006 a FR-015)
+      description: |
+        Valida a senha (mesmas regras do cadastro) **antes** de consumir o link (`400` mantém o link
+        válido). Em caso de sucesso, numa só transação: marca o link como usado, grava a nova senha,
+        encerra todas as sessões da conta e libera o bloqueio de login; depois da confirmação, envia
+        o aviso de senha alterada. Não inicia sessão: a pessoa entra com a nova senha.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ResetPasswordRequest' }
+      responses:
+        '204':
+          description: Senha trocada
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/CsrfInvalid' }
+        '422': { $ref: '#/components/responses/ResetLinkInvalid' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+components:
+  schemas:
+    ForgotPasswordRequest:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          description: Espaços nas pontas são ignorados; a busca não diferencia maiúsculas
+    CheckResetTokenRequest:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: O token do fragmento da URL do e-mail (43 caracteres base64url)
+    ResetPasswordRequest:
+      type: object
+      required: [token, password]
+      properties:
+        token:
+          type: string
+          minLength: 1
+          maxLength: 64
+        password:
+          type: string
+          minLength: 8
+          maxLength: 64
+          description: Também no máximo 72 bytes em UTF-8 (mesma regra do cadastro, feature 001)
+    Problem:
+      type: object
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              field: { type: string }
+              message: { type: string }
+
+  responses:
+    ValidationError:
+      description: |
+        E-mail ou senha fora das regras (`/problems/validation-error`, com `errors` por campo). Em
+        `confirm` o link **não** é consumido.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    CsrfInvalid:
+      description: Token CSRF ausente ou vencido (`/problems/csrf-invalid`)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    ResetLinkInvalid:
+      description: |
+        `/problems/reset-link-invalid` — "Este link não vale mais. Peça um novo." Única resposta para
+        link inexistente, vencido, já usado ou invalidado (FR-010).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    RateLimited:
+      description: Muitas tentativas com links inválidos (`/problems/rate-limited`), com `Retry-After`
+      headers:
+        Retry-After:
+          schema: { type: integer }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
