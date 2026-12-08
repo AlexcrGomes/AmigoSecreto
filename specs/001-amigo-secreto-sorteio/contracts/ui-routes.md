@@ -6,7 +6,7 @@ o usuário é levado para `/entrar?voltar=<rota>` e, depois do login, volta à r
 
 | Rota | Tela | Requisitos | Conteúdo principal |
 |------|------|-----------|--------------------|
-| `/entrar` | Login | FR-003, FR-004, FR-006 | e-mail, senha, "Entrar", link "Criar conta". **Sem** "esqueci minha senha" |
+| `/entrar` | Login | FR-003, FR-004, FR-006 | e-mail, senha, "Entrar", link "Criar conta". **Sem** "esqueci minha senha" *(alterado pela feature 006: agora tem o link "Esqueci minha senha")* |
 | `/cadastro` | Cadastro | FR-001, FR-002 | nome, e-mail, senha (com regra visível), "Criar conta" |
 | `/` 🔒 | Meus grupos | FR-016 | cartões dos grupos (nome, nº de participantes, selo "Aguardando sorteio"/"Sorteado", selo "Organizador"); botões "Criar grupo" e "Entrar com código"; estado vazio amigável |
 | `/grupos/novo` 🔒 | Criar grupo | FR-008 | nome do grupo → vai para `/grupos/:id` |

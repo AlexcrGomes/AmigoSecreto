@@ -105,6 +105,37 @@ class SecurityConfigTest {
         mvc.perform(post(path).with(spaCsrf())).andExpect(status().is(not(401))).andExpect(status().is(not(403)));
     }
 
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "/api/v1/auth/password-reset/request",
+                "/api/v1/auth/password-reset/check",
+                "/api/v1/auth/password-reset/confirm"
+            })
+    void passwordResetRoutesArePublic(String path) throws Exception {
+        mvc.perform(post(path).with(spaCsrf())).andExpect(status().is(not(401))).andExpect(status().is(not(403)));
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "/api/v1/auth/password-reset/request",
+                "/api/v1/auth/password-reset/check",
+                "/api/v1/auth/password-reset/confirm"
+            })
+    void passwordResetRoutesStillRequireTheCsrfToken(String path) throws Exception {
+        mvc.perform(post(path))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.type").value("/problems/csrf-invalid"));
+    }
+
+    @Test
+    void passwordResetRoutesAreOnlyPostAndOtherPathsStayProtected() throws Exception {
+        mvc.perform(get("/api/v1/auth/password-reset/request")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/auth/password-reset/outra")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/v1/auth/password-reset/outra").with(spaCsrf())).andExpect(status().isUnauthorized());
+    }
+
     @Test
     void otherAuthRoutesAreProtected() throws Exception {
         mvc.perform(get("/api/v1/auth/me")).andExpect(status().isUnauthorized());

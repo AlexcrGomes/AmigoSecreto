@@ -41,10 +41,16 @@ public class SecurityConfig {
                         // Fim de uma resposta assíncrona (SSE): a requisição original já foi autorizada
                         .dispatcherTypeMatchers(DispatcherType.ASYNC)
                         .permitAll()
-                        // Únicas rotas públicas (Constituição III)
+                        // Únicas rotas públicas (Constituição III, emenda 1.4.0)
                         .requestMatchers(HttpMethod.GET, "/api/v1/auth/csrf")
                         .permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login")
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/v1/auth/register",
+                                "/api/v1/auth/login",
+                                "/api/v1/auth/password-reset/request",
+                                "/api/v1/auth/password-reset/check",
+                                "/api/v1/auth/password-reset/confirm")
                         .permitAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**")
                         .permitAll()

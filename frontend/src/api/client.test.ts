@@ -42,6 +42,24 @@ describe('apiFetch', () => {
     expect(body).toEqual({ name: 'Natal' });
   });
 
+  it('em POST sem cookie XSRF pede o cookie antes e usa o valor recebido', async () => {
+    let xsrf: string | null = null;
+    server.use(
+      http.get('/api/v1/auth/csrf', () => {
+        document.cookie = 'XSRF-TOKEN=novo; path=/';
+        return new HttpResponse(null, { status: 204 });
+      }),
+      http.post('/api/v1/groups', ({ request }) => {
+        xsrf = request.headers.get('X-XSRF-TOKEN');
+        return HttpResponse.json({ id: '1' }, { status: 201 });
+      }),
+    );
+
+    await apiFetch('/groups', { method: 'POST', body: { name: 'Natal' } });
+
+    expect(xsrf).toBe('novo');
+  });
+
   it('em DELETE também envia o X-XSRF-TOKEN e trata 204 como sem conteúdo', async () => {
     document.cookie = 'XSRF-TOKEN=xyz; path=/';
     let xsrf: string | null = null;

@@ -8,24 +8,28 @@ export const MESSAGES = {
   password: 'A senha deve ter entre 8 e 64 caracteres.',
   passwordBytes: 'A senha deve ter no máximo 72 bytes (acentos e emojis ocupam mais de um).',
   passwordRequired: 'Informe a senha.',
+  passwordMismatch: 'As senhas não conferem.',
 } as const;
 
 const PASSWORD_MAX_BYTES = 72;
 
 const email = z.string().trim().max(254, MESSAGES.email).pipe(z.email(MESSAGES.email));
 
+/** Senha nova: 8 a 64 caracteres e até 72 bytes (a mesma regra do cadastro). */
+const newPassword = z
+  .string()
+  .min(8, MESSAGES.password)
+  .max(64, MESSAGES.password)
+  // O BCrypt só considera 72 bytes; o backend rejeita o que passar disso (research R3)
+  .refine(
+    (value) => new TextEncoder().encode(value).length <= PASSWORD_MAX_BYTES,
+    MESSAGES.passwordBytes,
+  );
+
 export const registerSchema = z.object({
   name: z.string().trim().min(2, MESSAGES.name).max(80, MESSAGES.name),
   email,
-  password: z
-    .string()
-    .min(8, MESSAGES.password)
-    .max(64, MESSAGES.password)
-    // O BCrypt só considera 72 bytes; o backend rejeita o que passar disso (research R3)
-    .refine(
-      (value) => new TextEncoder().encode(value).length <= PASSWORD_MAX_BYTES,
-      MESSAGES.passwordBytes,
-    ),
+  password: newPassword,
 });
 
 export const loginSchema = z.object({
@@ -33,8 +37,24 @@ export const loginSchema = z.object({
   password: z.string().min(1, MESSAGES.passwordRequired),
 });
 
+/** Pedido do link de redefinição (feature 006): só o e-mail. */
+export const forgotPasswordSchema = z.object({ email });
+
+/** Nova senha com a confirmação; o token vem do fragmento do endereço, não do formulário. */
+export const resetPasswordSchema = z
+  .object({
+    password: newPassword,
+    confirmPassword: z.string(),
+  })
+  .refine((values) => values.password === values.confirmPassword, {
+    path: ['confirmPassword'],
+    message: MESSAGES.passwordMismatch,
+  });
+
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 
 export const GROUP_NAME_MESSAGE = 'Dê um nome ao grupo (até 60 caracteres).';
 

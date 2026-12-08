@@ -81,6 +81,19 @@ Abra `http://localhost:8080` (no celular, na mesma rede: `http://<ip-da-máquina
 
 Em produção, sirva o app por **HTTPS** (proxy com TLS na frente do nginx) e use `COOKIE_SECURE=true`.
 
+## Recuperação de senha
+
+A tela de login tem o link "Esqueci minha senha": a pessoa informa o e-mail e recebe um link que vale
+30 minutos e só uma vez. Para o link chegar é preciso configurar o e-mail (`MAIL_*` e `APP_PUBLIC_URL`
+no `.env`, ver [docs/deploy.md](docs/deploy.md)). Sem `MAIL_HOST` nenhum e-mail sai (o backend só avisa no log; o link nunca é registrado).
+Para ver as mensagens em desenvolvimento, suba a caixa local:
+
+```bash
+docker compose --profile mail-dev up -d --build   # com MAIL_HOST=mailpit, MAIL_PORT=1025, MAIL_STARTTLS=false
+```
+
+As mensagens ficam em http://localhost:8025 (só no seu computador).
+
 ## Publicação
 
 Em produção o app roda no servidor compartilhado `servidor-apps` (Lightsail, proxy Caddy com

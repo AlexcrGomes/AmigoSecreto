@@ -38,14 +38,13 @@ describe('RegisterPage', () => {
     expect(screen.getByText('A senha deve ter entre 8 e 64 caracteres.')).toBeInTheDocument();
   });
 
-  it('mostra a regra da senha sempre visível e não tem "esqueci minha senha"', async () => {
+  it('mostra a regra da senha sempre visível', async () => {
     mockSession(null);
     renderRegister();
 
     const password = await screen.findByLabelText('Senha');
     expect(password).toHaveAccessibleDescription('De 8 a 64 caracteres.');
     expect(password).toHaveAttribute('autocomplete', 'new-password');
-    expect(screen.queryByText(/esqueci/i)).not.toBeInTheDocument();
   });
 
   it('sucesso cria a conta, entra e navega para /', async () => {

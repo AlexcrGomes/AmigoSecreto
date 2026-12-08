@@ -187,6 +187,8 @@ organizador; ambos deixam de aparecer na lista e perdem acesso ao grupo.
   inativas após um período de inatividade.
 - **FR-006**: Nesta versão o sistema NÃO oferece recuperação de senha ("esqueci minha senha");
   a tela de login MUST NOT exibir essa opção.
+  *(Alterado pela feature 006: a tela de login oferece "Esqueci minha senha" e a recuperação por e-mail
+  passa a existir; ver `specs/006-recuperacao-senha/`.)*
 - **FR-007**: Todas as telas e funções, exceto cadastro e login, MUST exigir usuário autenticado.
 
 **Grupos**
@@ -310,6 +312,6 @@ organizador; ambos deixam de aparecer na lista e perdem acesso ao grupo.
 - Os dados dos grupos ficam disponíveis enquanto o sistema existir; exclusão de conta e de grupo
   não fazem parte desta versão.
 - **Fora do escopo desta versão**: lista de desejos/sugestões de presente, valor do presente,
-  data do evento, chat, envio de e-mails ou notificações push, recuperação de senha, cancelar ou
+  data do evento, chat, envio de e-mails ou notificações push, recuperação de senha (entrou na feature 006), cancelar ou
   refazer um sorteio concluído, número esperado de participantes, login com redes sociais,
   restrições de sorteio (ex.: "casais não se tiram"), excluir conta e excluir grupo.

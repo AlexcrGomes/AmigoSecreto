@@ -17,7 +17,7 @@ import org.yaml.snakeyaml.Yaml;
 import tools.jackson.databind.JsonNode;
 
 /**
- * A API implementada e os contratos (contracts/openapi.yaml das features 001 a 004) batem. Os contratos da 002
+ * A API implementada e os contratos (contracts/openapi.yaml das features 001 a 004 e 006) batem. Os contratos da 002
  * em diante listam só o que é novo ou mudou; as rotas valem pela união dos arquivos (research R24 da 002).
  *
  *
@@ -30,11 +30,12 @@ class OpenApiContractIT extends AbstractIntegrationTest {
     private static final Path CONTRACT_002 = Path.of("../specs/002-grupo-evento-confirmacao/contracts/openapi.yaml");
     private static final Path CONTRACT_003 = Path.of("../specs/003-lista-desejos/contracts/openapi.yaml");
     private static final Path CONTRACT_004 = Path.of("../specs/004-participantes-dependentes/contracts/openapi.yaml");
+    private static final Path CONTRACT_006 = Path.of("../specs/006-recuperacao-senha/contracts/openapi.yaml");
     private static final Set<String> HTTP_METHODS = Set.of("get", "post", "put", "patch", "delete");
 
     @Test
     void implementedRoutesMatchTheContracts() throws IOException {
-        for (Path contract : List.of(CONTRACT_001, CONTRACT_002, CONTRACT_003, CONTRACT_004)) {
+        for (Path contract : List.of(CONTRACT_001, CONTRACT_002, CONTRACT_003, CONTRACT_004, CONTRACT_006)) {
             assertThat(contract)
                     .as("o teste roda a partir de backend/ com o repositório completo")
                     .exists();
@@ -45,9 +46,10 @@ class OpenApiContractIT extends AbstractIntegrationTest {
         documented.addAll(contractRoutes(CONTRACT_002));
         documented.addAll(contractRoutes(CONTRACT_003));
         documented.addAll(contractRoutes(CONTRACT_004));
+        documented.addAll(contractRoutes(CONTRACT_006));
 
         assertThat(generated)
-                .as("as rotas implementadas são exatamente as dos contratos 001 + 002 + 003 + 004")
+                .as("as rotas implementadas são exatamente as dos contratos 001 + 002 + 003 + 004 + 006")
                 .isEqualTo(documented);
     }
 

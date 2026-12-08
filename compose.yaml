@@ -30,6 +30,15 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
       DRAW_ENCRYPTION_KEY: ${DRAW_ENCRYPTION_KEY:?defina DRAW_ENCRYPTION_KEY no .env}
       COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      # Recuperação de senha (feature 006): sem MAIL_HOST nenhum e-mail sai (só um aviso no log)
+      APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://localhost:8080}
+      APP_SUPPORT_CONTACT: ${APP_SUPPORT_CONTACT:-}
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      MAIL_STARTTLS: ${MAIL_STARTTLS:-true}
     depends_on:
       db:
         condition: service_healthy
@@ -52,6 +61,16 @@ services:
       - /tmp
     security_opt:
       - no-new-privileges:true
+
+  # Caixa de e-mail de desenvolvimento: docker compose --profile mail-dev up -d --build
+  # Defina no .env: MAIL_HOST=mailpit, MAIL_PORT=1025, MAIL_STARTTLS=false, MAIL_FROM=nao-responda@amigo.local
+  # As mensagens aparecem em http://localhost:8025 (só no seu computador).
+  mailpit:
+    image: axllent/mailpit:v1.27.10
+    profiles: ["mail-dev"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"
 
 volumes:
   pgdata:

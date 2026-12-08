@@ -46,12 +46,14 @@ describe('LoginPage', () => {
     expect(screen.getByLabelText('E-mail')).toHaveAttribute('aria-invalid', 'true');
   });
 
-  it('não tem link de "esqueci minha senha" (FR-006) e leva ao cadastro', async () => {
+  it('tem o link "Esqueci minha senha" com alvo de 44px e leva ao cadastro', async () => {
     mockSession(null);
     renderLogin();
 
     await screen.findByRole('heading', { name: 'Entrar' });
-    expect(screen.queryByText(/esqueci/i)).not.toBeInTheDocument();
+    const forgot = screen.getByRole('link', { name: 'Esqueci minha senha' });
+    expect(forgot).toHaveAttribute('href', '/esqueci-senha');
+    expect(forgot).toHaveClass('min-h-11');
 
     await userEvent.click(screen.getByRole('link', { name: 'Criar conta' }));
     expect(await screen.findByRole('heading', { name: 'Criar conta' })).toBeInTheDocument();
@@ -158,5 +160,27 @@ describe('LoginPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Entrar' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Sem conexão.');
+  });
+});
+
+describe('LoginPage — aviso de senha redefinida', () => {
+  it('com location.state.senhaRedefinida mostra o aviso de sucesso', async () => {
+    mockSession(null);
+    renderWithProviders(
+      <Routes>
+        <Route path="/entrar" element={<LoginPage />} />
+      </Routes>,
+      { route: { pathname: '/entrar', state: { senhaRedefinida: true } } },
+    );
+
+    expect(await screen.findByText('Senha alterada. Entre com a nova senha.')).toBeInTheDocument();
+  });
+
+  it('sem o estado, o aviso não aparece', async () => {
+    mockSession(null);
+    renderLogin();
+
+    await screen.findByRole('heading', { name: 'Entrar' });
+    expect(screen.queryByText('Senha alterada. Entre com a nova senha.')).not.toBeInTheDocument();
   });
 });

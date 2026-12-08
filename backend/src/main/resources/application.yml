@@ -57,6 +57,19 @@ springdoc:
     enabled: false
 
 app:
+  # Endereço público do app: é a base do link enviado por e-mail (feature 006, research R73)
+  public-base-url: ${APP_PUBLIC_URL:http://localhost:8080}
+  # Quem ajuda a pessoa que não reconhece a troca de senha; vazio = o remetente (MAIL_FROM)
+  support-contact: ${APP_SUPPORT_CONTACT:}
+  # E-mail por SMTP (research R64). Sem MAIL_HOST o app sobe e só registra que não enviou.
+  mail:
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    from: ${MAIL_FROM:}
+    # STARTTLS obrigatório; só se desliga em desenvolvimento (o Mailpit não oferece TLS)
+    starttls: ${MAIL_STARTTLS:true}
   draw:
     # Chave AES-256 (base64, 32 bytes) dos pares do sorteio — research R9. Ausente ou inválida, o app
     # não sobe (CryptoConfig), com uma mensagem clara e sem mostrar o valor.
@@ -75,6 +88,16 @@ app:
     draw:
       capacity: 5
       window: 1m
+    # Recuperação de senha (feature 006, research R65)
+    password-reset-email:
+      capacity: 3
+      window: 1h
+    password-reset-ip:
+      capacity: 10
+      window: 1h
+    password-reset-token-failure:
+      capacity: 10
+      window: 15m
 
 ---
 spring:
@@ -105,4 +128,10 @@ app:
   rate-limit:
     register:
       # Os testes de integração criam mais de 100 usuários; o limite real é coberto pelo teste do RateLimiter
+      capacity: 10000
+    # Todos os testes de integração falam do mesmo IP; os limites reais da recuperação de senha são
+    # exercitados por PasswordResetRateLimitIT, que os restaura por propriedade
+    password-reset-ip:
+      capacity: 10000
+    password-reset-token-failure:
       capacity: 10000

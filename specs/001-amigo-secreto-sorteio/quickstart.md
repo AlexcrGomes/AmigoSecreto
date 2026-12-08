@@ -71,7 +71,7 @@ preferência com uma delas no celular ou no modo responsivo de 360px.
 
 | # | Passo | Resultado esperado | Cobre |
 |---|-------|--------------------|-------|
-| 1 | A acessa `/` sem login | redireciona para `/entrar`; não há "esqueci minha senha" | FR-006, FR-007 |
+| 1 | A acessa `/` sem login | redireciona para `/entrar`; não há "esqueci minha senha" *(alterado pela feature 006: o link existe na tela de login)* | FR-006, FR-007 |
 | 2 | A cria a conta | entra direto em "Meus grupos" (vazio) | US1-1 |
 | 3 | Criar outra conta com o mesmo e-mail | erro "e-mail já cadastrado" | US1-2 |
 | 4 | Login com senha errada 6 vezes | mensagem genérica; na 6ª, bloqueio temporário | US1-4, FR-004 |
