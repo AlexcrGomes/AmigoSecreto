@@ -11,7 +11,7 @@ Autorização temporária para trocar a senha de **uma conta**.
 |--------|------|--------|
 | `id` | `uuid` PK | gerado pela aplicação |
 | `user_id` | `uuid` NOT NULL | FK → `app_user(id)` `ON DELETE CASCADE`; só contas (nunca dependentes) |
-| `token_hash` | `char(64)` NOT NULL | SHA-256 do token em hexadecimal minúsculo; **único** (R61) |
+| `token_hash` | `varchar(64)` NOT NULL | SHA-256 do token em hexadecimal minúsculo, sempre com 64 caracteres (`CHECK char_length = 64`); **único** (R61) |
 | `status` | `varchar(11)` NOT NULL | `PENDING`, `USED` ou `INVALIDATED` (`CHECK`) |
 | `created_at` | `timestamptz` NOT NULL | momento da geração |
 | `expires_at` | `timestamptz` NOT NULL | `created_at + 30 min`; `CHECK (expires_at > created_at)` |
@@ -69,12 +69,13 @@ O token em claro **nunca** é gravado (FR-009).
 CREATE TABLE password_reset_request (
     id          uuid        PRIMARY KEY,
     user_id     uuid        NOT NULL REFERENCES app_user (id) ON DELETE CASCADE,
-    token_hash  char(64)    NOT NULL,
+    token_hash  varchar(64) NOT NULL,
     status      varchar(11) NOT NULL,
     created_at  timestamptz NOT NULL,
     expires_at  timestamptz NOT NULL,
     used_at     timestamptz,
     CONSTRAINT uq_password_reset_token_hash UNIQUE (token_hash),
+    CONSTRAINT ck_password_reset_token_hash CHECK (char_length(token_hash) = 64),
     CONSTRAINT ck_password_reset_status CHECK (status IN ('PENDING', 'USED', 'INVALIDATED')),
     CONSTRAINT ck_password_reset_expiry CHECK (expires_at > created_at),
     CONSTRAINT ck_password_reset_used CHECK ((status = 'USED') = (used_at IS NOT NULL))

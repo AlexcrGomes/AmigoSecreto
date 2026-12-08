@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import br.com.amigosecreto.passwordreset.ResetLinkInvalidException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -57,7 +58,12 @@ class GlobalExceptionHandlerTest {
                         "/t/rate-limited",
                         429,
                         "/problems/rate-limited",
-                        "Muitas tentativas. Tente novamente em alguns minutos."));
+                        "Muitas tentativas. Tente novamente em alguns minutos."),
+                Arguments.of(
+                        "/t/reset-link-invalid",
+                        422,
+                        "/problems/reset-link-invalid",
+                        "Este link não vale mais. Peça um novo."));
     }
 
     @ParameterizedTest
@@ -151,6 +157,11 @@ class GlobalExceptionHandlerTest {
         @GetMapping("/unauthorized")
         void unauthorized() {
             throw new UnauthorizedException("E-mail ou senha inválidos.");
+        }
+
+        @GetMapping("/reset-link-invalid")
+        void resetLinkInvalid() {
+            throw new ResetLinkInvalidException();
         }
 
         @GetMapping("/rate-limited")

@@ -1,3 +1,14 @@
+<!--
+Sync Impact Report
+- Versão: 1.3.0 → 1.4.0 (MINOR: orientação materialmente ampliada)
+- Princípio alterado: III. Segurança por Padrão (lista de rotas públicas)
+- Adicionado: rotas públicas POST /api/v1/auth/password-reset/{request,check,confirm} e as garantias
+  que elas MUST cumprir (resposta igual, limite de tentativas, link de uso único, só hash, sem log)
+- Motivo: feature 006 (recuperação de senha); a spec 001 (FR-006) proibia a opção e foi substituída
+- Templates: nenhum template precisou mudar; specs/001 ganhou nota de substituição no FR-006
+- Pendências: nenhuma
+-->
+
 # Amigo Secreto Constitution
 
 ## Core Principles
@@ -71,8 +82,12 @@ caminho para que um sorteio seja refeito à vontade.
 
 ### III. Segurança por Padrão
 
-- Todas as rotas MUST exigir autenticação, exceto cadastro, login, obtenção do token CSRF e verificação de saúde. Rotas públicas MUST
-  NOT expor dados de usuários ou grupos.
+- Todas as rotas MUST exigir autenticação, exceto cadastro, login, obtenção do token CSRF,
+  verificação de saúde e as três rotas da recuperação de senha
+  (`POST /api/v1/auth/password-reset/{request,check,confirm}`). Rotas públicas MUST NOT expor dados
+  de usuários, grupos ou sorteios; as da recuperação de senha MUST responder igual para e-mail com e
+  sem conta, limitar tentativas, e o link de redefinição MUST ser de uso único, expirar, ser guardado
+  apenas como hash e nunca aparecer em logs nem em URL enviada ao servidor.
 - Senhas MUST ser armazenadas apenas com hash forte e salt (BCrypt ou Argon2); nunca em texto
   plano nem com criptografia reversível.
 - Tokens/sessões MUST ter expiração; se forem usados cookies, MUST ser `HttpOnly`, `Secure` e
@@ -226,4 +241,4 @@ tasks aprovados.
   `plan` com justificativa. Toda aprovação de PR MUST verificar os Princípios I a VIII.
 - Princípios marcados como NÃO NEGOCIÁVEL (I, II, IV) não admitem exceção, apenas emenda.
 
-**Version**: 1.3.0 | **Ratified**: 2026-11-12 | **Last Amended**: 2026-11-25
+**Version**: 1.4.0 | **Ratified**: 2026-11-12 | **Last Amended**: 2026-12-08

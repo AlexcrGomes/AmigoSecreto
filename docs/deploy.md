@@ -51,7 +51,18 @@ sudo -u deploy nano /opt/amigosecreto/.env
 | `COOKIE_SECURE` | `true` |
 | `AMIGO_DOMAIN` | `amigo.<nome>.duckdns.org` |
 
+| `APP_PUBLIC_URL` | `https://amigo.<nome>.duckdns.org` (vai no link do e-mail) |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | conta SMTP (ver "E-mail" abaixo) |
+
 `APP_PORT` não importa em produção (nenhuma porta é publicada). O `.env` existe **só** no servidor.
+
+### E-mail (recuperação de senha)
+
+O "Esqueci minha senha" envia um link por e-mail, então produção precisa de uma conta SMTP (qualquer
+provedor que aceite SMTP com STARTTLS na porta 587). Sem `MAIL_HOST` o backend só avisa no log (o link nunca é
+registrado) e **ninguém recebe o link**: a recuperação não funciona. `MAIL_FROM` é obrigatório quando
+`MAIL_HOST` está definido. `APP_SUPPORT_CONTACT` (opcional) aparece no aviso de senha alterada; se vazio,
+usa `MAIL_FROM`. O e-mail contém só o link (nunca a senha), e o link vale 30 minutos e uma vez só.
 
 ## 3. Primeiro deploy (manual, no servidor)
 

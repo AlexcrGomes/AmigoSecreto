@@ -5,6 +5,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class AppUserTest {
 
@@ -80,6 +83,34 @@ class AppUserTest {
         assertThat(lucas.getName()).isEqualTo("Lucas M.");
         AppUser ana = new AppUser("Ana", "ana@x.com", "h", NOW);
         assertThatThrownBy(() -> ana.rename("Outra")).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void changePasswordReplacesTheHashOfAnAccount() {
+        AppUser ana = new AppUser("Ana", "ana@x.com", "{bcrypt}antigo", NOW);
+
+        ana.changePassword("{bcrypt}novo");
+
+        assertThat(ana.getPasswordHash()).isEqualTo("{bcrypt}novo");
+        assertThat(ana.toString()).doesNotContain("novo").doesNotContain("bcrypt");
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {"", "   "})
+    void changePasswordRefusesNullOrBlankHash(String hash) {
+        AppUser ana = new AppUser("Ana", "ana@x.com", "{bcrypt}antigo", NOW);
+
+        assertThatThrownBy(() -> ana.changePassword(hash)).isInstanceOf(IllegalArgumentException.class);
+        assertThat(ana.getPasswordHash()).isEqualTo("{bcrypt}antigo");
+    }
+
+    @Test
+    void aDependentNeverHasItsPasswordChanged() {
+        AppUser lucas = AppUser.dependent("Lucas", NOW);
+
+        assertThatThrownBy(() -> lucas.changePassword("{bcrypt}x")).isInstanceOf(IllegalStateException.class);
+        assertThat(lucas.getPasswordHash()).isNull();
     }
 
     @Test

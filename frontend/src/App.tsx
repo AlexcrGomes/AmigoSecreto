@@ -10,12 +10,14 @@ import { AppBackground } from './components/AppBackground';
 import { AppHeader } from './components/AppHeader';
 import { ToastProvider } from './components/ui/Toast';
 import { CreateGroupPage } from './pages/CreateGroupPage';
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { GroupPage } from './pages/GroupPage';
 import { HomePage } from './pages/HomePage';
 import { JoinGroupPage } from './pages/JoinGroupPage';
 import { LoginPage } from './pages/LoginPage';
 import { PagePlaceholder } from './pages/PagePlaceholder';
 import { RegisterPage } from './pages/RegisterPage';
+import { ResetPasswordPage } from './pages/ResetPasswordPage';
 
 /** Erros 4xx são definitivos (não adianta repetir); rede e 5xx tentam até 2 vezes. */
 export function shouldRetry(failureCount: number, error: unknown): boolean {
@@ -71,6 +73,9 @@ function AppRoutes() {
           <Route path="/entrar" element={<LoginPage />} />
           <Route path="/cadastro" element={<RegisterPage />} />
         </Route>
+        {/* Públicas: quem abre o link do e-mail pode estar logado e não deve ser desviado (R72) */}
+        <Route path="/esqueci-senha" element={<ForgotPasswordPage />} />
+        <Route path="/redefinir-senha" element={<ResetPasswordPage />} />
         <Route element={<RequireAuth />}>
           <Route path="/" element={<HomePage />} />
           <Route path="/grupos/novo" element={<CreateGroupPage />} />

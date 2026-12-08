@@ -20,7 +20,10 @@ class RateLimiterTest {
             new Limit(5, Duration.ofMinutes(15)),
             new Limit(10, Duration.ofHours(1)),
             new Limit(10, Duration.ofMinutes(10)),
-            new Limit(5, Duration.ofMinutes(1)));
+            new Limit(5, Duration.ofMinutes(1)),
+            new Limit(3, Duration.ofHours(1)),
+            new Limit(10, Duration.ofHours(1)),
+            new Limit(10, Duration.ofMinutes(15)));
 
     private RateLimiter limiter;
 
@@ -30,7 +33,15 @@ class RateLimiterTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"LOGIN_FAILURE, 5", "REGISTER, 10", "JOIN_INVALID_CODE, 10", "DRAW, 5"})
+    @CsvSource({
+        "LOGIN_FAILURE, 5",
+        "REGISTER, 10",
+        "JOIN_INVALID_CODE, 10",
+        "DRAW, 5",
+        "PASSWORD_RESET_EMAIL, 3",
+        "PASSWORD_RESET_IP, 10",
+        "PASSWORD_RESET_TOKEN_FAILURE, 10"
+    })
     void attemptAfterCapacityIsDeniedWithRetryAfter(RateLimitPolicy policy, int capacity) {
         for (int i = 0; i < capacity; i++) {
             limiter.consume(policy, "chave");
@@ -82,6 +93,39 @@ class RateLimiterTest {
     }
 
     @Test
+    void resetByKeyPrefixReleasesEveryIpOfThatEmailOnly() {
+        String[] keys = {"ana@x.com|1.1.1.1", "ana@x.com|2.2.2.2", "bia@x.com|1.1.1.1", "ana@x.com.br|1.1.1.1"};
+        for (String key : keys) {
+            for (int i = 0; i < 5; i++) {
+                limiter.consume(RateLimitPolicy.LOGIN_FAILURE, key);
+            }
+        }
+
+        limiter.resetByKeyPrefix(RateLimitPolicy.LOGIN_FAILURE, "ana@x.com|");
+
+        assertThatCode(() -> limiter.consume(RateLimitPolicy.LOGIN_FAILURE, "ana@x.com|1.1.1.1"))
+                .doesNotThrowAnyException();
+        assertThatCode(() -> limiter.consume(RateLimitPolicy.LOGIN_FAILURE, "ana@x.com|2.2.2.2"))
+                .doesNotThrowAnyException();
+        assertThatThrownBy(() -> limiter.consume(RateLimitPolicy.LOGIN_FAILURE, "bia@x.com|1.1.1.1"))
+                .isInstanceOf(RateLimitExceededException.class);
+        assertThatThrownBy(() -> limiter.consume(RateLimitPolicy.LOGIN_FAILURE, "ana@x.com.br|1.1.1.1"))
+                .isInstanceOf(RateLimitExceededException.class);
+    }
+
+    @Test
+    void resetByKeyPrefixDoesNotTouchOtherPolicies() {
+        for (int i = 0; i < 3; i++) {
+            limiter.consume(RateLimitPolicy.PASSWORD_RESET_EMAIL, "ana@x.com|");
+        }
+
+        limiter.resetByKeyPrefix(RateLimitPolicy.LOGIN_FAILURE, "ana@x.com|");
+
+        assertThatThrownBy(() -> limiter.consume(RateLimitPolicy.PASSWORD_RESET_EMAIL, "ana@x.com|"))
+                .isInstanceOf(RateLimitExceededException.class);
+    }
+
+    @Test
     void limitsMustBePositive() {
         assertThatIllegalArgumentException().isThrownBy(() -> new Limit(0, Duration.ofMinutes(1)));
         assertThatIllegalArgumentException().isThrownBy(() -> new Limit(1, Duration.ZERO));
@@ -91,6 +135,22 @@ class RateLimiterTest {
     @Test
     void propertiesRequireEveryPolicy() {
         assertThatIllegalArgumentException()
-                .isThrownBy(() -> new RateLimitProperties(null, R4.register(), R4.joinInvalidCode(), R4.draw()));
+                .isThrownBy(() -> new RateLimitProperties(
+                        null,
+                        R4.register(),
+                        R4.joinInvalidCode(),
+                        R4.draw(),
+                        R4.passwordResetEmail(),
+                        R4.passwordResetIp(),
+                        R4.passwordResetTokenFailure()));
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> new RateLimitProperties(
+                        R4.loginFailure(),
+                        R4.register(),
+                        R4.joinInvalidCode(),
+                        R4.draw(),
+                        R4.passwordResetEmail(),
+                        R4.passwordResetIp(),
+                        null));
     }
 }

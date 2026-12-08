@@ -77,6 +77,20 @@ public class AppUser implements Persistable<UUID> {
         this.name = Objects.requireNonNull(name, "name").strip();
     }
 
+    /**
+     * Troca o hash da senha (recuperação de senha, feature 006). Só contas têm senha; o hash chega já
+     * codificado pelo {@code PasswordEncoder}.
+     */
+    public void changePassword(String newHash) {
+        if (isDependent()) {
+            throw new IllegalStateException("Dependente não tem senha");
+        }
+        if (newHash == null || newHash.isBlank()) {
+            throw new IllegalArgumentException("O hash da senha não pode ser vazio");
+        }
+        this.passwordHash = newHash;
+    }
+
     /** E-mail sempre minúsculo e sem espaços nas pontas: use antes de qualquer busca por e-mail. */
     public static String normalizeEmail(String email) {
         return email.strip().toLowerCase(Locale.ROOT);

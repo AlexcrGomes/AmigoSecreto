@@ -73,6 +73,15 @@ As atualizações de versão "por novidade" estão desligadas no `.github/depend
 - **CSS fora de camada** (`index.css`) só para ajustar classes da Glisse, que não tem camada e
   venceria os utilitários do Tailwind.
 
+## Recuperação de senha (feature 006)
+
+- O token do link vai no **fragmento** da URL (`/redefinir-senha#token=…`), que o navegador não envia ao
+  servidor. A página lê o fragmento uma vez, guarda o token só em memória e o apaga do endereço. Nunca
+  coloque o token em query string, `localStorage`, log ou mensagem de erro.
+- O pedido do link responde sempre `202`, exista a conta ou não; o trabalho roda depois da resposta. Não
+  adicione nada à resposta ou ao tempo dela que revele se o e-mail tem conta.
+- No banco fica só o hash (SHA-256) do token.
+
 ## Configuração única no GitHub (mantenedor)
 
 O repositório é público, então o environment com revisor obrigatório está disponível no plano

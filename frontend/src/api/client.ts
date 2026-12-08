@@ -3,6 +3,7 @@ import type { FieldError, Problem } from './problem';
 const API_BASE = '/api/v1';
 const XSRF_COOKIE = 'XSRF-TOKEN';
 const XSRF_HEADER = 'X-XSRF-TOKEN';
+const CSRF_PATH = '/auth/csrf';
 
 const NETWORK_ERROR = 'Sem conexão. Verifique sua internet e tente novamente.';
 const SERVER_ERROR = 'Não foi possível falar com o servidor. Tente novamente.';
@@ -81,7 +82,15 @@ export async function apiFetch<T = unknown>(path: string, request: ApiRequest = 
     headers.set('Content-Type', 'application/json');
   }
   if (method !== 'GET') {
-    const token = readCookie(XSRF_COOKIE);
+    let token = readCookie(XSRF_COOKIE);
+    if (!token && path !== CSRF_PATH) {
+      // Abertura direta de uma página que já faz POST ao carregar (ex.: link de redefinição de senha):
+      // o cookie ainda não existe, então pede antes para não tomar 403.
+      await fetch(new URL(API_BASE + CSRF_PATH, window.location.origin), {
+        credentials: 'same-origin',
+      }).catch(() => undefined);
+      token = readCookie(XSRF_COOKIE);
+    }
     if (token) headers.set(XSRF_HEADER, token);
   }
 
@@ -110,5 +119,7 @@ export async function apiFetch<T = unknown>(path: string, request: ApiRequest = 
   if (response.status === 204 || response.headers.get('Content-Length') === '0') {
     return undefined as T;
   }
-  return (await response.json()) as T;
+  // 202 sem corpo (ex.: pedido de redefinição de senha): corpo vazio vira `undefined`
+  const text = await response.text();
+  return (text ? JSON.parse(text) : undefined) as T;
 }

@@ -59,6 +59,15 @@ public class RateLimiter {
         buckets.get(policy).invalidate(key);
     }
 
+    /**
+     * Libera todas as chaves da política que começam com o prefixo (ex.: {@code email|} libera o e-mail em
+     * qualquer IP depois de uma troca de senha, research R69). Inclua o separador no prefixo para não pegar
+     * chaves de outro e-mail.
+     */
+    public void resetByKeyPrefix(RateLimitPolicy policy, String prefix) {
+        buckets.get(policy).asMap().keySet().removeIf(key -> key.startsWith(prefix));
+    }
+
     private Bucket bucket(RateLimitPolicy policy, String key) {
         return buckets.get(policy).get(key, k -> newBucket(policy));
     }
