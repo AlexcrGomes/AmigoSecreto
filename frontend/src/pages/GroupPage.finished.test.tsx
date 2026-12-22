@@ -87,8 +87,8 @@ describe('GroupPage — status FINISHED', () => {
       within(list)
         .getAllByRole('listitem')
         .map((item) => item.textContent),
-    ).toEqual(['Ana (você)Organizador', 'Bruno', 'Carla']);
-    expect(screen.queryByText(/confirmados/)).not.toBeInTheDocument();
+    ).toEqual(['AAna (você)Organizador', 'BBruno', 'CCarla']);
+    expect(screen.queryByText(/confirmado|pendente/i)).not.toBeInTheDocument();
   });
 
   it('o participante ainda revela o próprio amigo secreto (FR-019)', async () => {

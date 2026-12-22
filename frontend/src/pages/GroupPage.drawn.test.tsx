@@ -68,10 +68,11 @@ describe('GroupPage — status DRAWN', () => {
 
     const list = await screen.findByRole('list', { name: 'Participantes' });
     const items = within(list).getAllByRole('listitem');
+    // A primeira letra é a inicial do círculo, escondida dos leitores de tela
     expect(items.map((item) => item.textContent)).toEqual([
-      'Ana (você)Organizador',
-      'Bruno',
-      'Carla',
+      'AAna (você)Organizador',
+      'BBruno',
+      'CCarla',
     ]);
   });
 
@@ -112,7 +113,7 @@ describe('GroupPage — status DRAWN', () => {
     expect(screen.getByText('Sorteado')).toHaveClass('rounded-control');
 
     const friend = screen.getByRole('heading', { name: 'Seu amigo secreto' });
-    const participants = screen.getByRole('heading', { name: '3 participantes' });
+    const participants = screen.getByRole('heading', { name: '3 pessoas no grupo' });
     expect(friend.compareDocumentPosition(participants)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 

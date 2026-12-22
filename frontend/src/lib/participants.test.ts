@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Participant } from '../api/groups';
-import { groupByGuardian } from './participants';
+import { groupByGuardian, initials } from './participants';
 
 function account(userId: string, name: string): Participant {
   return { userId, name, organizer: false, confirmed: true, dependent: false, guardianName: null };
@@ -84,5 +84,17 @@ describe('groupByGuardian', () => {
     ];
 
     expect(layout(participants)).toEqual(['bruno', 'lucas', 'bia']);
+  });
+});
+
+describe('initials', () => {
+  it.each([
+    ['Ana', 'A'],
+    ['ana maria souza', 'AS'],
+    ['  Élida   Reis ', 'ÉR'],
+    ['🎁 Bia', '🎁B'],
+    ['', ''],
+  ])('%j vira %j', (name, expected) => {
+    expect(initials(name)).toBe(expected);
   });
 });
