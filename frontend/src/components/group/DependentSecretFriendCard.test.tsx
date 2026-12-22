@@ -1,11 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DependentSecretFriend, MyDependent } from '../../api/groups';
 import { problem } from '../../test/groups';
 import { setMediaMatcher } from '../../test/media';
+import { advanceReveal, settleResponses, useFakeRevealClock } from '../../test/reveal';
 import { server } from '../../test/server';
 import { ToastProvider } from '../ui/Toast';
 import {
@@ -65,7 +66,11 @@ function renderCards(dependents: MyDependent[] = [LUCAS, BIA], giftValue: number
   return queryClient;
 }
 
+const reducedMotion = (query: string) => query.includes('prefers-reduced-motion');
+
+// Sem a animação, para não esperar o suspense: ela tem o próprio bloco abaixo (feature 008, R99)
 describe('DependentSecretFriendCards', () => {
+  beforeEach(() => setMediaMatcher(reducedMotion));
   afterEach(() => vi.restoreAllMocks());
 
   it('um cartão por dependente, todos ocultos e sem buscar nada', () => {
@@ -105,19 +110,19 @@ describe('DependentSecretFriendCards', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Revelar o amigo secreto de Lucas' }));
 
-    expect(await screen.findByText('Carla')).toHaveClass('reveal-in');
+    expect(await screen.findByText('Carla')).toBeInTheDocument();
     // O resultado de Bia já veio na mesma resposta, mas continua fora da página
     expect(document.body.textContent).not.toContain('Davi');
   });
 
   it('com "reduzir movimento", o nome aparece sem animação', async () => {
-    setMediaMatcher((query) => query.includes('prefers-reduced-motion'));
     mockResults();
     renderCards([LUCAS]);
 
     await userEvent.click(screen.getByRole('button', { name: 'Revelar o amigo secreto de Lucas' }));
 
-    expect(await screen.findByText('Carla')).not.toHaveClass('reveal-in');
+    expect(await screen.findByText('Carla')).not.toHaveClass('reveal-name');
+    expect(screen.queryByTestId('gift')).not.toBeInTheDocument();
   });
 
   it('ocultar esconde o cartão; ao ocultar o último, os resultados saem da memória', async () => {
@@ -173,5 +178,61 @@ describe('DependentSecretFriendCards', () => {
 
     expect(screen.queryByRole('heading', { name: /Amigo secreto de/ })).not.toBeInTheDocument();
     expect(calls()).toBe(0);
+  });
+});
+
+describe('DependentSecretFriendCards — animação (feature 008)', () => {
+  beforeEach(useFakeRevealClock);
+  afterEach(() => vi.useRealTimers());
+
+  const button = (name: string) => screen.getByRole('button', { name });
+  const card = (name: string) => {
+    const heading = screen.getByRole('heading', { name: `Amigo secreto de ${name}` });
+    return within(heading.closest('.lg-glass') as HTMLElement);
+  };
+
+  it('só o cartão acionado anima; o outro tem o próprio suspense, mesmo com a resposta pronta', async () => {
+    const calls = mockResults();
+    renderCards();
+
+    fireEvent.click(button('Revelar o amigo secreto de Lucas'));
+    await settleResponses();
+    expect(card('Lucas').getByTestId('gift')).toHaveClass('gift-shake');
+    expect(card('Bia').queryByTestId('gift')).not.toBeInTheDocument();
+    expect(document.body.innerHTML).not.toMatch(/Carla|Davi/);
+    await advanceReveal(900);
+    await advanceReveal(1800);
+    expect(card('Lucas').getByText('Carla')).not.toHaveClass('reveal-name');
+
+    fireEvent.click(button('Revelar o amigo secreto de Bia'));
+    await settleResponses();
+    await advanceReveal(899);
+    expect(card('Bia').getByTestId('gift')).toHaveClass('gift-shake');
+    expect(document.body.innerHTML).not.toContain('Davi');
+    // Quem já estava revelado não anima de novo
+    expect(card('Lucas').queryByTestId('gift')).not.toBeInTheDocument();
+    expect(card('Lucas').getByText('Carla')).not.toHaveClass('reveal-name');
+
+    await advanceReveal(1);
+    expect(card('Bia').getByText('Davi')).toHaveClass('reveal-name');
+    expect(calls()).toBe(1);
+  });
+
+  it('dois cartões quase juntos não se atrapalham', async () => {
+    mockResults();
+    renderCards();
+
+    fireEvent.click(button('Revelar o amigo secreto de Lucas'));
+    await settleResponses();
+    await advanceReveal(500);
+    fireEvent.click(button('Revelar o amigo secreto de Bia'));
+    await advanceReveal(400);
+    expect(card('Lucas').getByText('Carla')).toBeInTheDocument();
+    expect(document.body.innerHTML).not.toContain('Davi');
+
+    fireEvent.click(button('Ocultar o amigo secreto de Lucas'));
+    await advanceReveal(500);
+    expect(document.body.innerHTML).not.toContain('Carla');
+    expect(card('Bia').getByText('Davi')).toBeInTheDocument();
   });
 });

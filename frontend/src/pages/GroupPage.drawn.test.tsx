@@ -11,7 +11,8 @@ import { server } from '../test/server';
 import { GroupPage } from './GroupPage';
 
 // Desenho largo (≥ 768px): as três partes do grupo ficam visíveis juntas (feature 005, R59)
-beforeEach(() => setMediaMatcher((query) => query.includes('min-width: 768px')));
+// e, com "reduzir movimento", revelar não espera o suspense (feature 008, R99)
+beforeEach(() => setMediaMatcher((query) => /min-width: 768px|prefers-reduced-motion/.test(query)));
 
 const READY = openGroup({
   participantCount: 3,

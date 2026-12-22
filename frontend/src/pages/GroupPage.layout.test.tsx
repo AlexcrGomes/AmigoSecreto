@@ -105,6 +105,8 @@ describe('GroupPage no celular — abas Resumo · Pessoas · Desejos', () => {
   });
 
   it('com o amigo secreto revelado, trocar de aba e voltar mantém o nome sem buscar de novo', async () => {
+    // Sem esperar o suspense (feature 008, R99)
+    setMediaMatcher((query) => query.includes('prefers-reduced-motion'));
     mockGroup(DRAWN);
     let calls = 0;
     server.use(
