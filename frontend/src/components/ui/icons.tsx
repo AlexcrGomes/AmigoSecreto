@@ -57,6 +57,15 @@ export function IconLogout(props: IconProps) {
   );
 }
 
+export function IconBell(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M6 10a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 15 6 10Z" />
+      <path d="M10 19.5a2.2 2.2 0 0 0 4 0" />
+    </Svg>
+  );
+}
+
 export function IconGift(props: IconProps) {
   return (
     <Svg {...props}>

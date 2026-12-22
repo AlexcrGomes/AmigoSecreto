@@ -15,6 +15,7 @@ import { GroupPage } from './pages/GroupPage';
 import { HomePage } from './pages/HomePage';
 import { JoinGroupPage } from './pages/JoinGroupPage';
 import { LoginPage } from './pages/LoginPage';
+import { NotificationsPage } from './pages/NotificationsPage';
 import { PagePlaceholder } from './pages/PagePlaceholder';
 import { RegisterPage } from './pages/RegisterPage';
 import { ResetPasswordPage } from './pages/ResetPasswordPage';
@@ -81,6 +82,7 @@ function AppRoutes() {
           <Route path="/grupos/novo" element={<CreateGroupPage />} />
           <Route path="/entrar-no-grupo" element={<JoinGroupPage />} />
           <Route path="/grupos/:id" element={<GroupPage />} />
+          <Route path="/avisos" element={<NotificationsPage />} />
         </Route>
         <Route path="*" element={<PagePlaceholder title="Página não encontrada" />} />
       </Route>

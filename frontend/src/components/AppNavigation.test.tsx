@@ -49,6 +49,8 @@ describe('AppNavigation — celular (barra de abas embaixo)', () => {
     expect(within(nav).getByRole('link', { name: 'Entrar com código' })).toBeInTheDocument();
     expect(within(nav).getByRole('button', { name: 'Sair' })).toBeInTheDocument();
     expect(nav.closest('[data-tabbar]')).not.toBeNull();
+    // Os avisos ficam no sino do cabeçalho
+    expect(within(nav).queryByRole('link', { name: 'Avisos' })).not.toBeInTheDocument();
   });
 
   it.each([
@@ -99,6 +101,16 @@ describe('AppNavigation — tablet e computador (menu lateral)', () => {
     expect(await within(nav).findByText('Ana')).toBeInTheDocument();
     expect(within(nav).getByRole('button', { name: 'Sair' })).toBeInTheDocument();
     expect(screen.getAllByRole('navigation')).toHaveLength(1);
+  });
+
+  it('tem o item Avisos, marcado em /avisos', async () => {
+    setMediaMatcher(WIDE);
+    renderNav('/avisos');
+
+    const nav = await screen.findByRole('navigation', { name: 'Menu principal' });
+    const item = within(nav).getByRole('link', { name: 'Avisos' });
+    expect(item).toHaveAttribute('href', '/avisos');
+    expect(item).toHaveAttribute('aria-current', 'page');
   });
 
   it('não some com um campo em foco', async () => {

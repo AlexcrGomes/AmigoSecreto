@@ -122,4 +122,16 @@ class AppUserTest {
                 .contains(lucas.getId().toString())
                 .doesNotContain("null");
     }
+
+    @Test
+    void statusEmailsStartOnAndCanBeTurnedOff() {
+        AppUser ana = new AppUser("Ana", "ana@x.com", "h", NOW);
+        assertThat(ana.isStatusEmailEnabled()).isTrue();
+
+        ana.changeStatusEmail(false);
+
+        assertThat(ana.isStatusEmailEnabled()).isFalse();
+        AppUser lucas = AppUser.dependent("Lucas", NOW);
+        assertThatThrownBy(() -> lucas.changeStatusEmail(true)).isInstanceOf(IllegalStateException.class);
+    }
 }

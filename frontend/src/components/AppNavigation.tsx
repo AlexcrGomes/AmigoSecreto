@@ -5,19 +5,21 @@ import { useMediaQuery } from '../hooks/useMediaQuery';
 import { Brand } from './Brand';
 import { BottomTabBar } from './ui/BottomTabBar';
 import { ConfirmModal } from './ui/ConfirmModal';
-import { IconGroups, IconLogout, IconPlus, IconTicket } from './ui/icons';
+import { IconBell, IconGroups, IconLogout, IconPlus, IconTicket } from './ui/icons';
 
 export const WIDE_QUERY = '(min-width: 768px)';
 
-type Destination = 'grupos' | 'criar' | 'entrar';
+type Destination = 'grupos' | 'criar' | 'entrar' | 'avisos';
 
-const DESTINATIONS: {
+interface DestinationItem {
   value: Destination;
   to: string;
   label: string;
   short: string;
   Icon: typeof IconGroups;
-}[] = [
+}
+
+const DESTINATIONS: DestinationItem[] = [
   { value: 'grupos', to: '/', label: 'Meus grupos', short: 'Grupos', Icon: IconGroups },
   { value: 'criar', to: '/grupos/novo', label: 'Criar grupo', short: 'Criar', Icon: IconPlus },
   {
@@ -29,10 +31,17 @@ const DESTINATIONS: {
   },
 ];
 
+/** Só no menu lateral: no celular os avisos ficam no sino do cabeçalho, sem uma quinta aba (R88 da 007). */
+const SIDE_DESTINATIONS: DestinationItem[] = [
+  ...DESTINATIONS,
+  { value: 'avisos', to: '/avisos', label: 'Avisos', short: 'Avisos', Icon: IconBell },
+];
+
 /** Destino marcado pela rota atual (contracts/ui-routes.md). */
 export function currentDestination(pathname: string): Destination | null {
   if (pathname === '/grupos/novo') return 'criar';
   if (pathname === '/entrar-no-grupo') return 'entrar';
+  if (pathname === '/avisos') return 'avisos';
   if (pathname === '/' || pathname.startsWith('/grupos/')) return 'grupos';
   return null;
 }
@@ -159,7 +168,7 @@ function SideNav({
         </Link>
         <span aria-hidden="true" className="mx-auto mt-5 mb-4 h-px w-10 bg-gold-soft lg:w-full" />
         <ul className="flex flex-col gap-1.5">
-          {DESTINATIONS.map(({ value, to, label, short, Icon }) => {
+          {SIDE_DESTINATIONS.map(({ value, to, label, short, Icon }) => {
             const active = current === value;
             return (
               <li key={value}>

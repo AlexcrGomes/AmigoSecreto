@@ -38,8 +38,8 @@ código existir. Cobertura mínima de 80% de linhas.
 
 ## Phase 1: Setup
 
-- [ ] T001 Confirmar a base verde em container (`mvn -B verify` em `backend/`; lint, format, testes com cobertura e build em `frontend/`) antes de mudar código
-- [ ] T002 Criar `backend/src/main/resources/db/migration/V10__status_notifications.sql` conforme `data-model.md`: `app_user.status_email_enabled boolean NOT NULL DEFAULT true`; `push_device` com `endpoint varchar(2048) NOT NULL`, `endpoint_hash varchar(64) NOT NULL UNIQUE`, `p256dh varchar(100) NOT NULL`, `auth varchar(32) NOT NULL`, `user_id` com `ON DELETE CASCADE` e índice `(user_id, created_at)`; `status_notice` com `type` em `DRAWN|DRAW_UNDONE|FINISHED`, `status` em `PENDING|SENDING|SENT|SKIPPED|FAILED`, `attempts smallint NOT NULL DEFAULT 0` entre 0 e 3, `next_attempt_at NOT NULL`, `claimed_at` preenchido somente em `SENDING` (CHECK), FKs com `ON DELETE CASCADE`, índice parcial em `next_attempt_at` onde `PENDING` e índice em `created_at`
+- [X] T001 Confirmar a base verde em container (`mvn -B verify` em `backend/`; lint, format, testes com cobertura e build em `frontend/`) antes de mudar código
+- [X] T002 Criar `backend/src/main/resources/db/migration/V10__status_notifications.sql` conforme `data-model.md`: `app_user.status_email_enabled boolean NOT NULL DEFAULT true`; `push_device` com `endpoint varchar(2048) NOT NULL`, `endpoint_hash varchar(64) NOT NULL UNIQUE`, `p256dh varchar(100) NOT NULL`, `auth varchar(32) NOT NULL`, `user_id` com `ON DELETE CASCADE` e índice `(user_id, created_at)`; `status_notice` com `type` em `DRAWN|DRAW_UNDONE|FINISHED`, `status` em `PENDING|SENDING|SENT|SKIPPED|FAILED`, `attempts smallint NOT NULL DEFAULT 0` entre 0 e 3, `next_attempt_at NOT NULL`, `claimed_at` preenchido somente em `SENDING` (CHECK), FKs com `ON DELETE CASCADE`, índice parcial em `next_attempt_at` onde `PENDING` e índice em `created_at`
 
 ---
 
@@ -49,17 +49,17 @@ código existir. Cobertura mínima de 80% de linhas.
 
 ### Tests
 
-- [ ] T003 [P] Criar `test/integration/MigrationV10IT.java` (padrão de `MigrationV9IT`): contas existentes ficam com `status_email_enabled = true`; valores fora das listas, `attempts` 4, `SENDING` sem `claimed_at` e `endpoint_hash` repetido são recusados; apagar conta ou grupo apaga as linhas
-- [ ] T004 [P] Criar `test/mail/MailMessageSenderTest.java`: remetente, destinatário, assunto e texto UTF-8; quebras de linha não injetam cabeçalho; sem host, `available()` é falso e nada é enviado; com host e sem `MAIL_FROM`, falha na subida
-- [ ] T005 [P] Criar `test/notification/StatusNoticeRecorderTest.java`: `DRAWN` e `DRAW_UNDONE` geram uma linha por conta, menos o organizador; `FINISHED` inclui o organizador; dependentes não geram linha, e o responsável recebe só uma (FR-001 a FR-004)
-- [ ] T006 [P] Criar `test/notification/StatusNoticeTest.java`: transições do `data-model.md`; novas tentativas em 30 s e 2 min; a terceira falha, 24 h de idade ou 10 min em `SENDING` viram `FAILED`; reserva vencida nunca volta a `PENDING`
+- [X] T003 [P] Criar `test/integration/MigrationV10IT.java` (padrão de `MigrationV9IT`): contas existentes ficam com `status_email_enabled = true`; valores fora das listas, `attempts` 4, `SENDING` sem `claimed_at` e `endpoint_hash` repetido são recusados; apagar conta ou grupo apaga as linhas
+- [X] T004 [P] Criar `test/mail/MailMessageSenderTest.java`: remetente, destinatário, assunto e texto UTF-8; quebras de linha não injetam cabeçalho; sem host, `available()` é falso e nada é enviado; com host e sem `MAIL_FROM`, falha na subida
+- [X] T005 [P] Criar `test/notification/StatusNoticeRecorderTest.java`: `DRAWN` e `DRAW_UNDONE` geram uma linha por conta, menos o organizador; `FINISHED` inclui o organizador; dependentes não geram linha, e o responsável recebe só uma (FR-001 a FR-004)
+- [X] T006 [P] Criar `test/notification/StatusNoticeTest.java`: transições do `data-model.md`; novas tentativas em 30 s e 2 min; a terceira falha, 24 h de idade ou 10 min em `SENDING` viram `FAILED`; reserva vencida nunca volta a `PENDING`
 
 ### Implementation
 
-- [ ] T007 Extrair `main/mail/{MailConfig,MailProperties,MailMessageSender}.java` de `main/passwordreset/PasswordResetMailConfig.java` e adaptar `SmtpPasswordResetMailer` e `LoggingPasswordResetMailer`, sem mudar textos nem comportamento; os testes da 006 continuam passando, com ajuste só de construção (R85)
-- [ ] T008 [P] Adicionar `statusEmailEnabled` a `main/auth/AppUser.java`, com método para alterar que recusa dependentes, e testes em `test/auth/AppUserTest.java`
-- [ ] T009 Criar `main/notification/{StatusNotice,StatusNoticeType,StatusNoticeStatus,StatusNoticeRepository}.java`, com a reserva em lote por `FOR UPDATE SKIP LOCKED`
-- [ ] T010 Criar `main/notification/StatusNoticeRecorder.java`: `@TransactionalEventListener(BEFORE_COMMIT)` para `GroupDrawnEvent`, `DrawUndoneEvent` e `GroupFinishedEvent`; publica o sinal que acorda o entregador após o commit (R77). Consulta de contas do grupo em `main/group/GroupMemberRepository.java`
+- [X] T007 Extrair `main/mail/{MailConfig,MailProperties,MailMessageSender}.java` de `main/passwordreset/PasswordResetMailConfig.java` e adaptar `SmtpPasswordResetMailer` e `LoggingPasswordResetMailer`, sem mudar textos nem comportamento; os testes da 006 continuam passando, com ajuste só de construção (R85)
+- [X] T008 [P] Adicionar `statusEmailEnabled` a `main/auth/AppUser.java`, com método para alterar que recusa dependentes, e testes em `test/auth/AppUserTest.java`
+- [X] T009 Criar `main/notification/{StatusNotice,StatusNoticeType,StatusNoticeStatus,StatusNoticeRepository}.java`, com a reserva em lote por `FOR UPDATE SKIP LOCKED`
+- [X] T010 Criar `main/notification/StatusNoticeRecorder.java`: `@TransactionalEventListener(BEFORE_COMMIT)` para `GroupDrawnEvent`, `DrawUndoneEvent` e `GroupFinishedEvent`; publica o sinal que acorda o entregador após o commit (R77). Consulta de contas do grupo em `main/group/GroupMemberRepository.java`
 
 **Checkpoint**: mudanças de status gravam avisos; nada é enviado ainda.
 
@@ -73,20 +73,20 @@ código existir. Cobertura mínima de 80% de linhas.
 
 ### Tests
 
-- [ ] T011 [P] [US1] Criar `test/notification/StatusNoticeContentTest.java`: assuntos e textos exatos de `contracts/notifications.md`, atalho e rodapé com `/avisos`; nome do grupo só no corpo, em uma linha; nenhuma classe de `main/notification` importa `br.com.amigosecreto.draw`
-- [ ] T012 [P] [US1] Criar `test/notification/StatusNoticeDispatcherTest.java`: envia com e-mail ligado; `SKIPPED` se desligado ou sem SMTP; falha temporária volta à fila e definitiva vira `FAILED`; a falha de um não impede os outros; no máximo 4 envios simultâneos; logs sem e-mail nem conteúdo
-- [ ] T013 [P] [US1] Criar `test/web/NotificationControllerWebTest.java`: `GET` e `PUT /notifications/settings` conforme `contracts/openapi.yaml`; `401` sem sessão, `403` sem CSRF, `400` sem o campo
-- [ ] T014 [US1] Criar `test/integration/StatusEmailFlowIT.java` com um remetente que grava as mensagens: sorteio, saída aprovada e finalização avisam as pessoas certas uma vez; rollback não deixa avisos; sorteio conclui com o SMTP falhando; dois entregadores simultâneos não duplicam; desligar os e-mails não afeta a recuperação de senha; quem saiu não recebe avisos posteriores
-- [ ] T015 [P] [US1] Incluir o contrato 007 em `test/integration/OpenApiContractIT.java`, ignorando `/notifications/devices*` até a T027
-- [ ] T016 [P] [US1] Criar `web/pages/NotificationsPage.test.tsx`: chave de e-mail carrega, salva e desfaz em erro; seção oculta se `emailAvailable` é falso. Atualizar `web/components/AppHeader.test.tsx` e `AppNavigation.test.tsx` com o atalho "Avisos"
+- [X] T011 [P] [US1] Criar `test/notification/StatusNoticeContentTest.java`: assuntos e textos exatos de `contracts/notifications.md`, atalho e rodapé com `/avisos`; nome do grupo só no corpo, em uma linha; nenhuma classe de `main/notification` importa `br.com.amigosecreto.draw`
+- [X] T012 [P] [US1] Criar `test/notification/StatusNoticeDispatcherTest.java`: envia com e-mail ligado; `SKIPPED` se desligado ou sem SMTP; falha temporária volta à fila e definitiva vira `FAILED`; a falha de um não impede os outros; no máximo 4 envios simultâneos; logs sem e-mail nem conteúdo
+- [X] T013 [P] [US1] Criar `test/web/NotificationControllerWebTest.java`: `GET` e `PUT /notifications/settings` conforme `contracts/openapi.yaml`; `401` sem sessão, `403` sem CSRF, `400` sem o campo
+- [X] T014 [US1] Criar `test/integration/StatusEmailFlowIT.java` com um remetente que grava as mensagens: sorteio, saída aprovada e finalização avisam as pessoas certas uma vez; rollback não deixa avisos; sorteio conclui com o SMTP falhando; dois entregadores simultâneos não duplicam; desligar os e-mails não afeta a recuperação de senha; quem saiu não recebe avisos posteriores
+- [X] T015 [P] [US1] Incluir o contrato 007 em `test/integration/OpenApiContractIT.java`, ignorando `/notifications/devices*` até a T027
+- [X] T016 [P] [US1] Criar `web/pages/NotificationsPage.test.tsx`: chave de e-mail carrega, salva e desfaz em erro; seção oculta se `emailAvailable` é falso. Atualizar `web/components/AppHeader.test.tsx` e `AppNavigation.test.tsx` com o atalho "Avisos"
 
 ### Implementation
 
-- [ ] T017 [P] [US1] Criar `main/notification/{StatusNoticeContent,StatusNoticeMailer}.java` (R80)
-- [ ] T018 [US1] Criar `main/notification/StatusNoticeDispatcher.java`: acordado por `@Async` após o commit e por `@Scheduled` a cada 15 s; reserva, envia sem transação, grava o resultado e encerra reservas vencidas (R77)
-- [ ] T019 [P] [US1] Criar `main/notification/StatusNoticePurger.java`, que apaga diariamente avisos encerrados há mais de 7 dias, com teste em `test/notification/StatusNoticePurgerTest.java` (R89)
-- [ ] T020 [US1] Criar `main/notification/{NotificationController,NotificationSettingsService}.java` e `dto/` com `GET` e `PUT /settings`; `pushPublicKey` nula por enquanto
-- [ ] T021 [US1] Criar `web/api/notifications.ts` e `web/pages/NotificationsPage.tsx` (seção "Por e-mail"); rota `/avisos` em `web/App.tsx`; sino em `web/components/AppHeader.tsx`, item em `AppNavigation.tsx` e ícone em `web/components/ui/icons.tsx`, sem nova aba na barra de baixo (R88)
+- [X] T017 [P] [US1] Criar `main/notification/{StatusNoticeContent,StatusNoticeMailer}.java` (R80)
+- [X] T018 [US1] Criar `main/notification/StatusNoticeDispatcher.java`: acordado por `@Async` após o commit e por `@Scheduled` a cada 15 s; reserva, envia sem transação, grava o resultado e encerra reservas vencidas (R77)
+- [X] T019 [P] [US1] Criar `main/notification/StatusNoticePurger.java`, que apaga diariamente avisos encerrados há mais de 7 dias, com teste em `test/notification/StatusNoticePurgerTest.java` (R89)
+- [X] T020 [US1] Criar `main/notification/{NotificationController,NotificationSettingsService}.java` e `dto/` com `GET` e `PUT /settings`; `pushPublicKey` nula por enquanto
+- [X] T021 [US1] Criar `web/api/notifications.ts` e `web/pages/NotificationsPage.tsx` (seção "Por e-mail"); rota `/avisos` em `web/App.tsx`; sino em `web/components/AppHeader.tsx`, item em `AppNavigation.tsx` e ícone em `web/components/ui/icons.tsx`, sem nova aba na barra de baixo (R88)
 
 **Checkpoint**: MVP publicável — PR da US1.
 

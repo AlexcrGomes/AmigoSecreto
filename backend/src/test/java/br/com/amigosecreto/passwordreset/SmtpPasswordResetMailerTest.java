@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import br.com.amigosecreto.auth.AppUser;
+import br.com.amigosecreto.mail.MailMessageSender;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
@@ -33,7 +34,7 @@ class SmtpPasswordResetMailerTest {
     void setUp() throws Exception {
         sender = mock(JavaMailSender.class);
         when(sender.createMimeMessage()).thenAnswer(call -> new MimeMessage(Session.getInstance(new Properties())));
-        mailer = new SmtpPasswordResetMailer(sender, "amigo@exemplo.org", BASE_URL, "");
+        mailer = new SmtpPasswordResetMailer(new MailMessageSender(sender, "amigo@exemplo.org"), BASE_URL, "");
     }
 
     private MimeMessage sent() {
@@ -83,7 +84,7 @@ class SmtpPasswordResetMailerTest {
 
     @Test
     void baseUrlWithTrailingSlashDoesNotProduceDoubleSlash() throws Exception {
-        mailer = new SmtpPasswordResetMailer(sender, "amigo@exemplo.org", BASE_URL + "/", "");
+        mailer = new SmtpPasswordResetMailer(new MailMessageSender(sender, "amigo@exemplo.org"), BASE_URL + "/", "");
 
         mailer.sendResetLink(ana(), TOKEN);
 
@@ -109,7 +110,8 @@ class SmtpPasswordResetMailerTest {
 
     @Test
     void changedMessagePointsToTheConfiguredSupportContact() throws Exception {
-        mailer = new SmtpPasswordResetMailer(sender, "amigo@exemplo.org", BASE_URL, "WhatsApp do Alex (11) 99999-0000");
+        mailer = new SmtpPasswordResetMailer(
+                new MailMessageSender(sender, "amigo@exemplo.org"), BASE_URL, "WhatsApp do Alex (11) 99999-0000");
 
         mailer.sendPasswordChanged(ana(), NOW);
 

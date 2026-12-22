@@ -16,6 +16,10 @@ public interface GroupMemberRepository extends JpaRepository<GroupMember, GroupM
     @Query("select m.id.userId from GroupMember m where m.id.groupId = :groupId order by m.joinedAt")
     List<UUID> findUserIds(@Param("groupId") UUID groupId);
 
+    /** Contas do grupo, sem os dependentes: quem recebe avisos de status (FR-002 da 007). */
+    @Query("select m.id.userId from GroupMember m where m.id.groupId = :groupId and m.guardianId is null")
+    List<UUID> findAccountIds(@Param("groupId") UUID groupId);
+
     /**
      * Participantes na ordem de entrada (FR-014), com a situação de confirmação (FR-012 da 002) e, para
      * dependentes, o responsável (FR-005 da 004).

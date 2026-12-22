@@ -41,6 +41,10 @@ public class AppUser implements Persistable<UUID> {
     @Column(name = "kind", nullable = false, length = 10)
     private AppUserKind kind;
 
+    /** Recebe e-mails de mudança de status dos grupos (feature 007); os de segurança ignoram isto. */
+    @Column(name = "status_email_enabled", nullable = false)
+    private boolean statusEmailEnabled = true;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -91,6 +95,14 @@ public class AppUser implements Persistable<UUID> {
         this.passwordHash = newHash;
     }
 
+    /** Liga ou desliga os e-mails de status (FR-015 da 007). Dependente não recebe avisos. */
+    public void changeStatusEmail(boolean enabled) {
+        if (isDependent()) {
+            throw new IllegalStateException("Dependente não recebe avisos");
+        }
+        this.statusEmailEnabled = enabled;
+    }
+
     /** E-mail sempre minúsculo e sem espaços nas pontas: use antes de qualquer busca por e-mail. */
     public static String normalizeEmail(String email) {
         return email.strip().toLowerCase(Locale.ROOT);
@@ -122,6 +134,10 @@ public class AppUser implements Persistable<UUID> {
 
     public String getPasswordHash() {
         return passwordHash;
+    }
+
+    public boolean isStatusEmailEnabled() {
+        return statusEmailEnabled;
     }
 
     public Instant getCreatedAt() {
