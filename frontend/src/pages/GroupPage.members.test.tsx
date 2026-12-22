@@ -184,7 +184,7 @@ describe('GroupPage — sair e remover (US4)', () => {
     renderGroup();
 
     const list = await screen.findByRole('list', { name: 'Participantes' });
-    expect(within(list).getByText(/dependente de Carla/)).toBeInTheDocument();
+    expect(within(list).getByText('Dependente de Carla')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Meus dependentes' })).toBeInTheDocument();
   });
 

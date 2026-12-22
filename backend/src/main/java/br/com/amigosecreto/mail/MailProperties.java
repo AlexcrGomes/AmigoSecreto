@@ -1,4 +1,4 @@
-package br.com.amigosecreto.passwordreset;
+package br.com.amigosecreto.mail;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 

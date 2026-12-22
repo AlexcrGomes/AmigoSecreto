@@ -78,7 +78,7 @@ export interface Participant {
   name: string;
   organizer: boolean;
   confirmed: boolean;
-  /** Dependente de outro participante (feature 004): mostrado como "Lucas (dependente de Ana)". */
+  /** Dependente de outro participante (feature 004): mostrado como "Dependente de Ana". */
   dependent?: boolean;
   guardianName?: string | null;
 }
