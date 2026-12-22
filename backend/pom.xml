@@ -22,6 +22,8 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <bucket4j.version>8.22.0</bucket4j.version>
         <springdoc.version>3.2.0</springdoc.version>
+        <!-- Acima da versão do Spring Boot 4.1.2 (11.0.27) por causa da CVE-2026-118028; remover quando o Boot trouxer 11.0.29 ou mais nova -->
+        <tomcat.version>11.0.29</tomcat.version>
         <jacoco.version>0.8.16</jacoco.version>
         <spotless.version>3.11.0</spotless.version>
         <jacoco.minimum-line-coverage>0.80</jacoco.minimum-line-coverage>
