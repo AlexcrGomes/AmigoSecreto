@@ -200,16 +200,221 @@ body:has([data-tabbar]) {
   right: -12rem;
 }
 
-/* Revelação do amigo secreto (research R50): entrada curta; sem ela com "reduzir movimento" */
-@keyframes reveal-pop {
-  from {
-    opacity: 0;
-    transform: scale(0.92);
+/*
+ * Revelação do amigo secreto (feature 008, research R92 e R93). O tempo das fases é do useReveal: o
+ * presente balança por no mínimo 900 ms e tudo aqui termina antes dos 1800 ms da abertura.
+ */
+@keyframes gift-shake {
+  0%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: translateY(-0.375rem) rotate(-7deg);
+  }
+  40% {
+    transform: rotate(6deg);
+  }
+  60% {
+    transform: translateY(-0.25rem) rotate(-5deg);
+  }
+  80% {
+    transform: rotate(4deg);
   }
 }
 
-.reveal-in {
-  animation: reveal-pop 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+@keyframes gift-vanish {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(1.5rem) scale(0.8);
+  }
+}
+
+@keyframes lid-fly {
+  to {
+    transform: translate(1.5rem, -3.5rem) rotate(35deg);
+  }
+}
+
+@keyframes reveal-name {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+  75% {
+    transform: scale(0.96);
+  }
+}
+
+@keyframes confetti-burst {
+  0% {
+    opacity: 1;
+    transform: scale(0.3);
+  }
+  35% {
+    opacity: 1;
+    transform: translate(var(--x), var(--y)) rotate(var(--turn));
+    animation-timing-function: ease-in;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--x), calc(var(--y) + 7rem)) rotate(calc(var(--turn) * 2));
+  }
+}
+
+.gift-shake {
+  transform-origin: 50% 90%;
+  animation: gift-shake 700ms ease-in-out infinite;
+}
+
+/* Sem suporte a animação, o presente e os confetes simplesmente não aparecem sob o nome (FR-015) */
+.gift-open {
+  opacity: 0;
+  animation: gift-vanish 400ms ease-in;
+}
+
+.gift-open .gift-lid {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: lid-fly 400ms ease-out;
+}
+
+.reveal-name {
+  animation: reveal-name 550ms ease-out;
+}
+
+.confetti {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+}
+
+.confetti > span {
+  position: absolute;
+  width: 0.5rem;
+  height: 0.75rem;
+  border-radius: 0.125rem;
+  background-color: var(--color-primary);
+  opacity: 0;
+  animation: confetti-burst 1600ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.confetti > :nth-child(3n + 1) {
+  background-color: var(--color-gold-soft);
+}
+
+.confetti > :nth-child(3n + 2) {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px;
+  background-color: var(--color-accent-gold);
+}
+
+.confetti > :nth-child(even) {
+  animation-delay: 100ms;
+}
+
+.confetti > :nth-child(1) {
+  --x: -8.5rem;
+  --y: -3.2rem;
+  --turn: -200deg;
+}
+
+.confetti > :nth-child(2) {
+  --x: -7rem;
+  --y: -5rem;
+  --turn: 160deg;
+}
+
+.confetti > :nth-child(3) {
+  --x: -5.2rem;
+  --y: -2.2rem;
+  --turn: -120deg;
+}
+
+.confetti > :nth-child(4) {
+  --x: -4rem;
+  --y: -5.6rem;
+  --turn: 240deg;
+}
+
+.confetti > :nth-child(5) {
+  --x: -2.6rem;
+  --y: -3.6rem;
+  --turn: -280deg;
+}
+
+.confetti > :nth-child(6) {
+  --x: -1.4rem;
+  --y: -6rem;
+  --turn: 140deg;
+}
+
+.confetti > :nth-child(7) {
+  --x: -0.6rem;
+  --y: -4.2rem;
+  --turn: -180deg;
+}
+
+.confetti > :nth-child(8) {
+  --x: 0.6rem;
+  --y: -5.8rem;
+  --turn: 220deg;
+}
+
+.confetti > :nth-child(9) {
+  --x: 1.6rem;
+  --y: -3.4rem;
+  --turn: -150deg;
+}
+
+.confetti > :nth-child(10) {
+  --x: 2.8rem;
+  --y: -5.4rem;
+  --turn: 260deg;
+}
+
+.confetti > :nth-child(11) {
+  --x: 4rem;
+  --y: -2.6rem;
+  --turn: -230deg;
+}
+
+.confetti > :nth-child(12) {
+  --x: 5rem;
+  --y: -5.2rem;
+  --turn: 130deg;
+}
+
+.confetti > :nth-child(13) {
+  --x: 6.2rem;
+  --y: -3.4rem;
+  --turn: -170deg;
+}
+
+.confetti > :nth-child(14) {
+  --x: 7.4rem;
+  --y: -5.6rem;
+  --turn: 200deg;
+}
+
+.confetti > :nth-child(15) {
+  --x: 8.4rem;
+  --y: -2.4rem;
+  --turn: -260deg;
+}
+
+.confetti > :nth-child(16) {
+  --x: -9.4rem;
+  --y: -5.4rem;
+  --turn: 180deg;
 }
 
 /* Fundo festivo (AppBackground) */

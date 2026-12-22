@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { FormEvent } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { Button, buttonClasses } from './Button';
 
@@ -31,6 +32,37 @@ describe('Button', () => {
     expect(button).toHaveAttribute('aria-busy', 'true');
     expect(screen.getByTestId('spinner')).toBeInTheDocument();
     expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('com keepFocus, o loading ignora as ações sem perder o foco (feature 008, R95)', async () => {
+    const onClick = vi.fn();
+    const onSubmit = vi.fn((event: FormEvent) => event.preventDefault());
+    const form = (loading: boolean) => (
+      <form onSubmit={onSubmit}>
+        <Button type="submit" loading={loading} keepFocus onClick={onClick}>
+          Revelar
+        </Button>
+      </form>
+    );
+    const { rerender } = render(form(false));
+    const button = screen.getByRole('button', { name: 'Revelar' });
+    button.focus();
+
+    rerender(form(true));
+    await userEvent.click(button);
+    await userEvent.keyboard('{Enter} ');
+
+    expect(button).toHaveFocus();
+    expect(button).not.toHaveAttribute('disabled');
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(button).toHaveAttribute('aria-busy', 'true');
+    expect(onClick).not.toHaveBeenCalled();
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    rerender(form(false));
+    expect(button).not.toHaveAttribute('aria-disabled');
+    await userEvent.click(button);
+    expect(onClick).toHaveBeenCalledTimes(1);
   });
 
   it('sem loading não mostra spinner nem aria-busy', () => {

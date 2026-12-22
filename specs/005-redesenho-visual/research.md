@@ -182,6 +182,9 @@ dourado). Só CSS — sem imagens nem ilustrações.
 
 ## R50. A revelação do amigo secreto (US2, FR-014)
 
+> A transição de até 300 ms foi substituída pela animação da feature 008 (R91 a R99). As regras de sigilo
+> abaixo continuam valendo.
+
 **Decision**: o cartão "Seu amigo secreto" e os cartões dos dependentes usam a superfície `Glass` de
 destaque; ao revelar, o nome entra com uma transição de opacidade e escala (≤ 300 ms, desligada com
 `prefers-reduced-motion`). O estado oculto continua renderizando os pontos (`••••••`) — **o nome

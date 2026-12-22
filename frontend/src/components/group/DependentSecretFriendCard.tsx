@@ -1,14 +1,15 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useState, type MouseEvent } from 'react';
 import { getDependentsSecretFriends } from '../../api/dependents';
 import type { DependentSecretFriend, MyDependent } from '../../api/groups';
 import { errorMessage } from '../../lib/errors';
 import { formatGiftValue } from '../../lib/giftValue';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
-import { Spinner } from '../ui/Spinner';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
-import { revealedNameClasses } from './SecretFriendCard';
+import { useReveal } from '../../hooks/useReveal';
+import { isRepeatedClick } from './SecretFriendCard';
+import { SecretReveal } from './SecretReveal';
 import { WishlistView } from './WishlistView';
 
 export function dependentsSecretFriendsKey(groupId: string) {
@@ -39,12 +40,25 @@ export function DependentSecretFriendCards({
     staleTime: 0,
     retry: false,
     refetchOnWindowFocus: false,
+    // Uma busca nova com o nome na tela pareceria outra revelação (feature 008, R97)
+    refetchOnReconnect: false,
+    // Sem internet, falha com a mensagem em vez de balançar até a conexão voltar (FR-014)
+    networkMode: 'always',
   });
 
   if (dependents.length === 0) return null;
 
+  const resultOf = (dependentId: string) =>
+    results.data?.find((item) => item.dependentId === dependentId);
+
+  /** A busca falhou ou, por algum motivo, veio sem este dependente: nada mais vai chegar. */
+  const failedFor = (dependentId: string) =>
+    revealed.has(dependentId) &&
+    !results.isFetching &&
+    (results.isError || (results.isSuccess && !resultOf(dependentId)));
+
   function reveal(dependentId: string) {
-    if (revealed.has(dependentId) && results.isError) {
+    if (failedFor(dependentId)) {
       void results.refetch();
       return;
     }
@@ -68,12 +82,9 @@ export function DependentSecretFriendCards({
           name={dependent.name}
           giftValue={giftValue}
           revealed={revealed.has(dependent.id)}
-          loading={revealed.has(dependent.id) && results.isFetching}
-          error={revealed.has(dependent.id) && results.isError ? errorMessage(results.error) : null}
+          error={failedFor(dependent.id) ? errorMessage(results.error) : null}
           result={
-            revealed.has(dependent.id) && results.isSuccess
-              ? results.data.find((item) => item.dependentId === dependent.id)
-              : undefined
+            revealed.has(dependent.id) && results.isSuccess ? resultOf(dependent.id) : undefined
           }
           onReveal={() => reveal(dependent.id)}
           onHide={() => hide(dependent.id)}
@@ -87,7 +98,6 @@ interface DependentSecretFriendCardProps {
   name: string;
   giftValue: number | null;
   revealed: boolean;
-  loading: boolean;
   error: string | null;
   result: DependentSecretFriend | undefined;
   onReveal: () => void;
@@ -98,32 +108,35 @@ function DependentSecretFriendCard({
   name,
   giftValue,
   revealed,
-  loading,
   error,
   result,
   onReveal,
   onHide,
 }: DependentSecretFriendCardProps) {
-  const friend = revealed ? result?.secretFriend : undefined;
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const phase = useReveal({
+    active: revealed && error === null,
+    ready: result !== undefined,
+    reducedMotion,
+  });
+  // Só depois de o presente abrir: a resposta de outro cartão pode já ter trazido este nome
+  const friend = phase === 'opening' || phase === 'shown' ? result?.secretFriend : undefined;
+
+  function toggle(event: MouseEvent) {
+    if (isRepeatedClick(event)) return;
+    if (friend) onHide();
+    else onReveal();
+  }
 
   return (
     <Card highlight className="text-center">
       <h2 className="text-lg font-semibold break-words text-text">Amigo secreto de {name}</h2>
-      <div className="my-4 flex min-h-12 items-center justify-center">
-        {loading ? (
-          <Spinner label="Revelando" className="size-8 text-primary" />
-        ) : friend ? (
-          <p className={revealedNameClasses(reducedMotion)}>{friend.name}</p>
-        ) : (
-          <p
-            className="text-3xl font-bold tracking-widest text-text-muted"
-            aria-label="Nome oculto"
-          >
-            ••••••
-          </p>
-        )}
-      </div>
+      <SecretReveal
+        phase={phase}
+        reducedMotion={reducedMotion}
+        name={result?.secretFriend.name}
+        announcement={`${name} tirou`}
+      />
       {friend && giftValue != null && (
         <p className="mb-2 text-sm text-text-muted">
           Valor do presente:{' '}
@@ -141,25 +154,17 @@ function DependentSecretFriendCard({
           {error}
         </p>
       )}
-      {friend ? (
-        <Button
-          variant="secondary"
-          fullWidth
-          aria-label={`Ocultar o amigo secreto de ${name}`}
-          onClick={onHide}
-        >
-          Ocultar
-        </Button>
-      ) : (
-        <Button
-          fullWidth
-          loading={loading}
-          aria-label={`Revelar o amigo secreto de ${name}`}
-          onClick={onReveal}
-        >
-          Revelar
-        </Button>
-      )}
+      {/* Um botão só, para o foco do teclado ficar nele (R95) */}
+      <Button
+        variant={friend ? 'secondary' : 'primary'}
+        fullWidth
+        loading={phase === 'suspense'}
+        keepFocus
+        aria-label={`${friend ? 'Ocultar' : 'Revelar'} o amigo secreto de ${name}`}
+        onClick={toggle}
+      >
+        {friend ? 'Ocultar' : 'Revelar'}
+      </Button>
       <p className="mt-3 text-sm text-text-muted">Só você vê quem {name} tirou.</p>
     </Card>
   );

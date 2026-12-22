@@ -1,18 +1,18 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useState, type MouseEvent } from 'react';
 import { getMySecretFriend } from '../../api/groups';
 import { errorMessage } from '../../lib/errors';
 import { formatGiftValue } from '../../lib/giftValue';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
-import { Spinner } from '../ui/Spinner';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { useReveal } from '../../hooks/useReveal';
+import { SecretReveal } from './SecretReveal';
 import { WishlistView } from './WishlistView';
 
-/** Nome revelado em destaque; a entrada animada (até 300 ms) some com "reduzir movimento" (R50). */
-export function revealedNameClasses(reducedMotion: boolean): string {
-  const base = 'text-3xl font-extrabold break-words text-primary';
-  return reducedMotion ? base : `${base} reveal-in`;
+/** O segundo clique de um duplo clique não desfaz o primeiro (feature 008, R95). */
+export function isRepeatedClick(event: MouseEvent): boolean {
+  return event.detail > 1;
 }
 
 export function secretFriendKey(groupId: string) {
@@ -43,66 +43,69 @@ export function SecretFriendCard({
     staleTime: 0,
     retry: false,
     refetchOnWindowFocus: false,
+    // Uma busca nova com o nome na tela pareceria outra revelação (feature 008, R97)
+    refetchOnReconnect: false,
+    // Sem internet, falha com a mensagem em vez de balançar até a conexão voltar (FR-014)
+    networkMode: 'always',
   });
+
+  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const failed = friend.isError && !friend.isFetching;
+  const phase = useReveal({
+    active: revealed && !failed,
+    ready: friend.isSuccess,
+    reducedMotion,
+  });
+  const result = phase === 'opening' || phase === 'shown' ? friend.data : undefined;
+
+  function toggle(event: MouseEvent) {
+    if (isRepeatedClick(event)) return;
+    if (result) hide();
+    else if (revealed) void friend.refetch();
+    else setRevealed(true);
+  }
 
   function hide() {
     setRevealed(false);
     queryClient.removeQueries({ queryKey: secretFriendKey(groupId) });
   }
 
-  const showName = revealed && friend.isSuccess;
-  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
-
   return (
     <Card highlight className="text-center">
       <h2 className="text-lg font-semibold text-text">Seu amigo secreto</h2>
-      <div className="my-4 flex min-h-12 items-center justify-center">
-        {revealed && friend.isFetching ? (
-          <Spinner label="Revelando" className="size-8 text-primary" />
-        ) : showName ? (
-          <p className={revealedNameClasses(reducedMotion)}>{friend.data.name}</p>
-        ) : (
-          <p
-            className="text-3xl font-bold tracking-widest text-text-muted"
-            aria-label="Nome oculto"
-          >
-            ••••••
-          </p>
-        )}
-      </div>
-      {showName && giftValue != null && (
+      <SecretReveal
+        phase={phase}
+        reducedMotion={reducedMotion}
+        name={friend.data?.name}
+        announcement="Seu amigo secreto é"
+      />
+      {result && giftValue != null && (
         <p className="mb-2 text-sm text-text-muted">
           Valor do presente:{' '}
           <span className="font-medium text-text">{formatGiftValue(giftValue)}</span>
         </p>
       )}
-      {showName && (
+      {result && (
         <WishlistView
-          wishlist={friend.data.wishlist ?? []}
-          updatedAt={friend.data.wishlistUpdatedAt ?? null}
+          wishlist={result.wishlist ?? []}
+          updatedAt={result.wishlistUpdatedAt ?? null}
         />
       )}
-      {revealed && friend.isError && (
+      {revealed && failed && (
         <p role="alert" className="mb-4 text-danger">
           {errorMessage(friend.error)}
         </p>
       )}
-      {showName ? (
-        <Button variant="secondary" fullWidth onClick={hide}>
-          Ocultar
-        </Button>
-      ) : (
-        <Button
-          fullWidth
-          loading={revealed && friend.isFetching}
-          onClick={() => {
-            if (revealed) void friend.refetch();
-            else setRevealed(true);
-          }}
-        >
-          Revelar
-        </Button>
-      )}
+      {/* Um botão só, para o foco do teclado ficar nele (R95) */}
+      <Button
+        variant={result ? 'secondary' : 'primary'}
+        fullWidth
+        loading={phase === 'suspense'}
+        keepFocus
+        onClick={toggle}
+      >
+        {result ? 'Ocultar' : 'Revelar'}
+      </Button>
       <p className="mt-3 text-sm text-text-muted">Só você vê este nome.</p>
     </Card>
   );
