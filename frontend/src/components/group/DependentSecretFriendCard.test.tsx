@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -251,5 +251,57 @@ describe('DependentSecretFriendCards — animação (feature 008)', () => {
     await advanceReveal(500);
     expect(document.body.innerHTML).not.toContain('Carla');
     expect(card('Bia').getByText('Davi')).toBeInTheDocument();
+  });
+
+  it('um erro para a animação só nos cartões acionados, e tentar de novo refaz o suspense', async () => {
+    server.use(
+      http.get('/api/v1/groups/g-1/my-dependents/secret-friends', () =>
+        problem(500, 'Falha no servidor.'),
+      ),
+    );
+    renderCards();
+    fireEvent.click(button('Revelar o amigo secreto de Lucas'));
+    await settleResponses();
+    expect(card('Lucas').getByRole('alert')).toHaveTextContent('Falha no servidor.');
+    expect(card('Lucas').queryByTestId('gift')).not.toBeInTheDocument();
+    expect(card('Bia').queryByRole('alert')).not.toBeInTheDocument();
+
+    mockResults();
+    fireEvent.click(button('Revelar o amigo secreto de Lucas'));
+    await settleResponses();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(card('Lucas').getByTestId('gift')).toHaveClass('gift-shake');
+    await advanceReveal(900);
+    expect(card('Lucas').getByText('Carla')).toBeInTheDocument();
+  });
+
+  it('se a resposta vier sem o dependente, mostra um erro em vez de balançar para sempre', async () => {
+    mockResults([]);
+    renderCards([LUCAS]);
+    fireEvent.click(button('Revelar o amigo secreto de Lucas'));
+    await settleResponses();
+    expect(screen.getByRole('alert')).toHaveTextContent('Algo deu errado. Tente novamente.');
+    expect(screen.queryByTestId('gift')).not.toBeInTheDocument();
+
+    mockResults();
+    fireEvent.click(button('Revelar o amigo secreto de Lucas'));
+    await settleResponses();
+    await advanceReveal(900);
+    expect(screen.getByText('Carla')).toBeInTheDocument();
+  });
+
+  it('sem internet, mostra o erro em vez de esperar a conexão voltar', async () => {
+    server.use(
+      http.get('/api/v1/groups/g-1/my-dependents/secret-friends', () => HttpResponse.error()),
+    );
+    onlineManager.setOnline(false);
+    try {
+      renderCards([LUCAS]);
+      fireEvent.click(button('Revelar o amigo secreto de Lucas'));
+      await settleResponses();
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+    } finally {
+      onlineManager.setOnline(true);
+    }
   });
 });

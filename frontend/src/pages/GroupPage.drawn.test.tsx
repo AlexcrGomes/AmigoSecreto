@@ -182,6 +182,32 @@ describe('GroupPage — status DRAWN', () => {
     expect(screen.queryByRole('heading', { name: 'Seu amigo secreto' })).not.toBeInTheDocument();
   });
 
+  it('draw-undone no meio do suspense: o resultado antigo não aparece depois (008, R98)', async () => {
+    setMediaMatcher((query) => query.includes('min-width: 768px'));
+    mockGroup(AS_GUEST);
+    let respond = () => {};
+    server.use(
+      http.get('/api/v1/groups/g-1/my-secret-friend', async () => {
+        await new Promise<void>((resolve) => (respond = resolve));
+        return HttpResponse.json({ name: 'Zuleica' });
+      }),
+    );
+    const { unmount } = renderGroup();
+    await userEvent.click(await screen.findByRole('button', { name: 'Revelar' }));
+    expect(screen.getByTestId('gift')).toBeInTheDocument();
+
+    // O grupo continua sorteado na tela até a nova consulta: mesmo assim o suspense acaba
+    act(() =>
+      FakeEventSource.latest().emit('draw-undone', { status: 'OPEN', participantCount: 2 }),
+    );
+    expect(screen.queryByTestId('gift')).not.toBeInTheDocument();
+
+    respond();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 1000)));
+    expect(document.body.innerHTML).not.toContain('Zuleica');
+    unmount();
+  });
+
   it('quem abre o grupo depois vê o aviso fixo de sorteio desfeito', async () => {
     mockGroup(UNDONE);
     renderGroup();

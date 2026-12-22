@@ -42,14 +42,23 @@ export function DependentSecretFriendCards({
     refetchOnWindowFocus: false,
     // Uma busca nova com o nome na tela pareceria outra revelação (feature 008, R97)
     refetchOnReconnect: false,
+    // Sem internet, falha com a mensagem em vez de balançar até a conexão voltar (FR-014)
+    networkMode: 'always',
   });
-
-  const failed = results.isError && !results.isFetching;
 
   if (dependents.length === 0) return null;
 
+  const resultOf = (dependentId: string) =>
+    results.data?.find((item) => item.dependentId === dependentId);
+
+  /** A busca falhou ou, por algum motivo, veio sem este dependente: nada mais vai chegar. */
+  const failedFor = (dependentId: string) =>
+    revealed.has(dependentId) &&
+    !results.isFetching &&
+    (results.isError || (results.isSuccess && !resultOf(dependentId)));
+
   function reveal(dependentId: string) {
-    if (revealed.has(dependentId) && results.isError) {
+    if (failedFor(dependentId)) {
       void results.refetch();
       return;
     }
@@ -73,11 +82,9 @@ export function DependentSecretFriendCards({
           name={dependent.name}
           giftValue={giftValue}
           revealed={revealed.has(dependent.id)}
-          error={revealed.has(dependent.id) && failed ? errorMessage(results.error) : null}
+          error={failedFor(dependent.id) ? errorMessage(results.error) : null}
           result={
-            revealed.has(dependent.id) && results.isSuccess
-              ? results.data.find((item) => item.dependentId === dependent.id)
-              : undefined
+            revealed.has(dependent.id) && results.isSuccess ? resultOf(dependent.id) : undefined
           }
           onReveal={() => reveal(dependent.id)}
           onHide={() => hide(dependent.id)}

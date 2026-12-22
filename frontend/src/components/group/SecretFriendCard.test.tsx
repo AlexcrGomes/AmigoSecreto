@@ -319,6 +319,67 @@ describe('SecretFriendCard — animação (feature 008)', () => {
     logs.forEach((log) => expect(log).not.toHaveBeenCalled());
   });
 
+  // ---- demora e erro (US3) ----
+
+  it('numa demora, o presente continua balançando e abre assim que o resultado chega', async () => {
+    let respond = () => {};
+    server.use(
+      http.get('/api/v1/groups/g-1/my-secret-friend', async () => {
+        await new Promise<void>((resolve) => (respond = resolve));
+        return HttpResponse.json({ name: 'Carla' });
+      }),
+    );
+    renderCard();
+    fireEvent.click(button('Revelar'));
+    await settleResponses();
+    await advanceReveal(5000);
+    expect(screen.getByTestId('gift')).toHaveClass('gift-shake');
+    expect(button('Revelar')).toHaveAttribute('aria-busy', 'true');
+
+    respond();
+    await settleResponses();
+    expect(screen.getByText('Carla')).toHaveClass('reveal-name');
+  });
+
+  it('um erro para a animação sem perder o foco, e a nova tentativa recomeça o suspense', async () => {
+    server.use(
+      http.get('/api/v1/groups/g-1/my-secret-friend', () => problem(500, 'Falha no servidor.')),
+    );
+    renderCard();
+    button('Revelar').focus();
+    fireEvent.click(button('Revelar'));
+    await settleResponses();
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Falha no servidor.');
+    expect(screen.queryByTestId('gift')).not.toBeInTheDocument();
+    expect(screen.getByText('••••••')).toBeInTheDocument();
+    expect(button('Revelar')).toHaveFocus();
+    expect(button('Revelar')).not.toHaveAttribute('aria-busy');
+
+    mockFriend();
+    fireEvent.click(button('Revelar'));
+    await settleResponses();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByTestId('gift')).toHaveClass('gift-shake');
+    await advanceReveal(900);
+    expect(screen.getByText('Carla')).toBeInTheDocument();
+  });
+
+  it('sem internet, mostra o erro em vez de esperar a conexão voltar', async () => {
+    server.use(http.get('/api/v1/groups/g-1/my-secret-friend', () => HttpResponse.error()));
+    onlineManager.setOnline(false);
+    try {
+      renderCard();
+      fireEvent.click(button('Revelar'));
+      await settleResponses();
+
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+      expect(screen.queryByTestId('gift')).not.toBeInTheDocument();
+    } finally {
+      onlineManager.setOnline(true);
+    }
+  });
+
   function renderCardAfter(mock: () => unknown) {
     mock();
     return renderCard();

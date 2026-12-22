@@ -45,6 +45,8 @@ export function SecretFriendCard({
     refetchOnWindowFocus: false,
     // Uma busca nova com o nome na tela pareceria outra revelação (feature 008, R97)
     refetchOnReconnect: false,
+    // Sem internet, falha com a mensagem em vez de balançar até a conexão voltar (FR-014)
+    networkMode: 'always',
   });
 
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
