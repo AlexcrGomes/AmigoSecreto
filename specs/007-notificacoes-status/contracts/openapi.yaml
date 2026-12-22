@@ -1,0 +1,129 @@
+openapi: 3.1.0
+info:
+  title: Amigo Secreto API — feature 007 (só o que é novo)
+  version: 1.4.0
+  description: >
+    Todas as rotas exigem sessão e, nas escritas, CSRF. A conta vem sempre da sessão. O endereço do aparelho
+    vai só no corpo, nunca na URL (research R82).
+servers:
+  - url: /api/v1
+paths:
+  /notifications/settings:
+    get:
+      summary: Situação dos avisos da própria conta
+      responses:
+        '200':
+          description: Preferência e disponibilidade
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificationSettings' }
+        '401': { $ref: '#/components/responses/Problem' }
+    put:
+      summary: Liga ou desliga os e-mails de status
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [statusEmailEnabled]
+              properties:
+                statusEmailEnabled: { type: boolean }
+      responses:
+        '200':
+          description: Situação atualizada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificationSettings' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+  /notifications/devices:
+    post:
+      summary: Ativa os avisos neste aparelho
+      description: Repetir é seguro. Se o aparelho era de outra conta, passa para a atual (R83).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PushDevice' }
+      responses:
+        '204': { description: Ativado }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '409':
+          description: '`push-unavailable`: servidor sem chaves VAPID'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+  /notifications/devices/check:
+    post:
+      summary: Diz se este aparelho está ativo para a própria conta
+      description: Aparelho de outra conta e aparelho desconhecido respondem igual (`false`).
+      requestBody: { $ref: '#/components/requestBodies/Endpoint' }
+      responses:
+        '200':
+          description: Situação
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [active]
+                properties:
+                  active: { type: boolean }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+  /notifications/devices/remove:
+    post:
+      summary: Desativa este aparelho na própria conta
+      description: Responde `204` também quando não havia o que remover, sem afetar outra conta.
+      requestBody: { $ref: '#/components/requestBodies/Endpoint' }
+      responses:
+        '204': { description: Desativado }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+components:
+  requestBodies:
+    Endpoint:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [endpoint]
+            properties:
+              endpoint: { type: string, format: uri, maxLength: 2048 }
+  responses:
+    Problem:
+      description: Erro
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+  schemas:
+    NotificationSettings:
+      type: object
+      required: [statusEmailEnabled, emailAvailable, pushPublicKey]
+      properties:
+        statusEmailEnabled: { type: boolean }
+        emailAvailable: { type: boolean, description: O servidor tem SMTP configurado }
+        pushPublicKey:
+          type: [string, 'null']
+          description: Chave pública VAPID (Base64 URL); nula se o servidor não envia notificações
+    PushDevice:
+      type: object
+      required: [endpoint, keys]
+      properties:
+        endpoint: { type: string, format: uri, maxLength: 2048 }
+        keys:
+          type: object
+          required: [p256dh, auth]
+          properties:
+            p256dh: { type: string, maxLength: 100 }
+            auth: { type: string, maxLength: 32 }
+    Problem:
+      type: object
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
