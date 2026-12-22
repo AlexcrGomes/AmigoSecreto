@@ -42,3 +42,14 @@ export function groupByGuardian(
   }
   return rows;
 }
+
+/** Iniciais do primeiro e do último nome, para o círculo ao lado do nome. */
+export function initials(name: string): string {
+  const words = name.trim().split(/\s+/);
+  const letters = words.length > 1 ? [words[0], words.at(-1)] : words;
+  // Array.from separa por caractere: um nome que começa com emoji não é cortado ao meio
+  return letters
+    .map((word) => Array.from(word ?? '')[0] ?? '')
+    .join('')
+    .toLocaleUpperCase('pt-BR');
+}

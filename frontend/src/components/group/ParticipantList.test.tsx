@@ -37,15 +37,15 @@ describe('ParticipantList', () => {
       />,
     );
 
-    const nested = screen.getByRole('list', { name: `Dependentes de ${LONG_NAME}` });
+    const nested = screen.getByRole('list', { name: `Dependente de ${LONG_NAME}` });
     expect(within(nested).getByText('Lucas')).toBeInTheDocument();
-    const guardian = within(nested).getByText(`Dependente de ${LONG_NAME}`);
+    const guardian = screen.getByText(`Dependente de ${LONG_NAME}`);
     // O jsdom não calcula o layout: basta que nada entre o texto e a lista o corte em uma linha
     for (let node: HTMLElement | null = guardian; node; node = node.parentElement) {
       expect(node).not.toHaveClass('truncate');
       expect(node.className).not.toMatch(/line-clamp|overflow-hidden|whitespace-nowrap/);
     }
-    expect(guardian.parentElement).toHaveClass('break-words');
+    expect(guardian).toHaveClass('break-words');
   });
 
   it('chama de "Seu dependente" o do usuário da sessão, mesmo com um homônimo no grupo', () => {
@@ -59,9 +59,8 @@ describe('ParticipantList', () => {
       />,
     );
 
-    const [ofOther, mine] = screen.getAllByRole('list', { name: 'Dependentes de Ana' });
-    expect(ofOther).toHaveTextContent('DaviDependente de Ana');
-    expect(mine).toHaveTextContent('BiaSeu dependente');
+    expect(screen.getByRole('list', { name: 'Dependente de Ana' })).toHaveTextContent('Davi');
+    expect(screen.getByRole('list', { name: 'Seu dependente' })).toHaveTextContent('Bia');
   });
 
   it('sem saber qual homônimo é o responsável, não agrupa e mantém o vínculo por escrito', () => {
@@ -70,11 +69,11 @@ describe('ParticipantList', () => {
       <ParticipantList participants={[...anas, BIA]} currentUserId="bruno" myDependents={[]} />,
     );
 
-    expect(screen.queryByRole('list', { name: /Dependentes de/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: /Dependentes? de/ })).not.toBeInTheDocument();
     expect(screen.getByText('Dependente de Ana')).toBeInTheDocument();
   });
 
-  it('agrupar não muda a contagem, os selos nem o Remover', async () => {
+  it('agrupar não muda a contagem, os status nem o Remover', async () => {
     const onRemove = vi.fn();
     render(
       <ParticipantList
@@ -86,8 +85,10 @@ describe('ParticipantList', () => {
       />,
     );
 
-    expect(screen.getByRole('heading', { name: '4 participantes' })).toBeInTheDocument();
-    expect(screen.getByText('2 de 4 confirmados')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '4 pessoas no grupo' })).toBeInTheDocument();
+    expect(screen.getByText('2 participantes e 2 dependentes')).toBeInTheDocument();
+    expect(screen.getByText('2 confirmados')).toBeInTheDocument();
+    expect(screen.getByText('2 pendentes')).toBeInTheDocument();
     expect(screen.getAllByText('Confirmado')).toHaveLength(2);
     expect(screen.getAllByText('Pendente')).toHaveLength(2);
     expect(screen.queryByRole('button', { name: 'Remover Ana' })).not.toBeInTheDocument();

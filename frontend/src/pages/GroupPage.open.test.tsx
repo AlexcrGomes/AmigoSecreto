@@ -181,7 +181,7 @@ describe('GroupPage — status OPEN', () => {
     ],
   });
 
-  it('a lista mostra quem confirmou, quem falta e "N de M confirmados"', async () => {
+  it('a lista mostra quem confirmou, quem falta e quantos são', async () => {
     mockGroup(ANA_PENDING);
     renderGroup();
 
@@ -189,7 +189,8 @@ describe('GroupPage — status OPEN', () => {
     const [bruno, ana] = within(list).getAllByRole('listitem');
     expect(within(bruno as HTMLElement).getByText('Confirmado')).toBeInTheDocument();
     expect(within(ana as HTMLElement).getByText('Pendente')).toBeInTheDocument();
-    expect(screen.getByText('1 de 2 confirmados')).toBeInTheDocument();
+    expect(screen.getByText('1 confirmado')).toBeInTheDocument();
+    expect(screen.getByText('1 pendente')).toBeInTheDocument();
   });
 
   it('o pendente vê o cartão para confirmar, e "Não vou participar" pede para sair', async () => {
@@ -225,7 +226,8 @@ describe('GroupPage — status OPEN', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Confirmar participação' }));
 
     expect(await screen.findByText('Você confirmou')).toBeInTheDocument();
-    expect(screen.getByText('2 de 2 confirmados')).toBeInTheDocument();
+    expect(screen.getByText('2 confirmados')).toBeInTheDocument();
+    expect(screen.getByText('0 pendentes')).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Confirmar participação' }),
     ).not.toBeInTheDocument();
