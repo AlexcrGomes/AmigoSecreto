@@ -375,6 +375,7 @@ export function GroupPage() {
             <ParticipantList
               participants={detail.participants}
               currentUserId={user?.id}
+              myDependents={detail.myDependents}
               onRemove={open && detail.organizer ? setRemoving : undefined}
               showConfirmation={open}
             />
