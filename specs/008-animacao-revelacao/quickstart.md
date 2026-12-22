@@ -27,3 +27,14 @@ dependente Lucas tirou Davi.
 
 Repetir 1 com a CSP do `nginx.conf` ativa. Leitor de tela (NVDA ou VoiceOver): conferência manual do
 usuário; aqui só se verifica a árvore de acessibilidade.
+
+## Verificado em 2026-12-22
+
+Edge sem janela, sobre o build com a CSP do `nginx.conf` e API simulada:
+
+- **Passos 1 a 10**: conforme o esperado. Nome legível entre 1,3 e 1,4 s e fim em até 2,9 s; sem rolagem
+  horizontal em 360, 768 e 1280 px; nenhuma violação da CSP.
+- **Resposta com 5 s de atraso**: nome legível cerca de 0,4 s depois de chegar.
+- **Leitor de tela**: conferidos a árvore de acessibilidade e o conteúdo da região de anúncio.
+
+**Pendente, manual**: ouvir o anúncio no NVDA ou VoiceOver e ver a animação em um celular real.

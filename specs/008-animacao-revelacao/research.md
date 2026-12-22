@@ -34,8 +34,9 @@ o navegador reinicia animações CSS quando ela volta; em `shown` não há nada 
 ## R93. O desenho
 
 **Decision**: presente em SVG (caixa e tampa separadas) nas cores vermelha e dourada; 16 confetes com
-posição, cor e atraso fixos por `:nth-child`. Tudo dentro de um palco com altura mínima fixa de 7rem,
-`overflow` cortado e sem receber toques.
+posição, cor e atraso fixos por `:nth-child`. O palco tem altura mínima
+fixa de 7rem; os enfeites ficam numa camada própria, que vai até as bordas laterais e o topo do cartão, corta
+o excesso e não recebe toques.
 
 **Rationale**: posições fixas não dependem do nome (FR-008) e tornam o resultado repetível; o corte evita a
 rolagem horizontal; a altura fixa evita que o botão pule entre pontos, presente e nome. O cartão oculto fica
@@ -76,6 +77,9 @@ tentativa e esconde a mensagem anterior.
 
 **Rationale**: hoje uma reconexão refaz a busca e troca o nome pelo indicador; com a animação, isso pareceria
 uma nova revelação. Cada dependente tem a própria fase, embora a resposta seja compartilhada.
+
+Dois casos que prenderiam o presente balançando viram erro com nova tentativa: sem internet
+(`networkMode: 'always'`, para falhar em vez de esperar a conexão) e resposta sem o dependente pedido.
 
 ## R98. Sorteio desfeito
 

@@ -32,10 +32,10 @@ export function SecretReveal({ phase, reducedMotion, name, announcement }: Secre
       {suspense && reducedMotion && <Spinner label="Revelando" className="size-8 text-primary" />}
       {suspense && !reducedMotion && <span role="status" aria-label="Revelando" />}
       {(suspense || opening) && !reducedMotion && (
-        // Vai até a borda do cartão (p-5 e my-4) e corta o que passar dela
+        // Vai até as bordas do cartão (p-5) e o topo dele, passando pelo título, e corta o resto
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -inset-x-5 -inset-y-4 flex items-center justify-center overflow-hidden"
+          className="pointer-events-none absolute -inset-x-5 -inset-y-16 flex items-center justify-center overflow-hidden"
         >
           <Gift opening={opening} />
           {opening && (
