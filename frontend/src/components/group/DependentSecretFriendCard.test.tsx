@@ -172,6 +172,23 @@ describe('DependentSecretFriendCards', () => {
     expect(await screen.findByText('Carla')).toBeInTheDocument();
   });
 
+  it('pelo teclado, o foco fica no botão, e o anúncio diz de quem é o resultado (US2 da 008)', async () => {
+    mockResults();
+    renderCards([LUCAS]);
+    const button = screen.getByRole('button', { name: 'Revelar o amigo secreto de Lucas' });
+    button.focus();
+
+    await userEvent.keyboard('{Enter}');
+
+    expect(await screen.findByRole('button', { name: 'Ocultar o amigo secreto de Lucas' })).toBe(
+      button,
+    );
+    expect(button).toHaveFocus();
+    expect(screen.getByText('Carla').closest('[aria-live="polite"]')).toHaveTextContent(
+      /^Lucas tirou Carla$/,
+    );
+  });
+
   it('sem dependentes, nenhum cartão e nenhuma chamada', () => {
     const calls = mockResults();
     renderCards([]);

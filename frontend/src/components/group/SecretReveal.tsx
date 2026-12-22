@@ -8,6 +8,8 @@ interface SecretRevealProps {
   reducedMotion: boolean;
   /** Só entra na página na abertura do presente (feature 008, R94). */
   name: string | undefined;
+  /** Lido antes do nome por leitores de tela: "Seu amigo secreto é" ou "Lucas tirou". */
+  announcement: string;
 }
 
 /**
@@ -15,7 +17,7 @@ interface SecretRevealProps {
  * nome. As classes de animação saem em `shown`, senão o navegador as repetiria ao voltar de uma aba
  * escondida (R92).
  */
-export function SecretReveal({ phase, reducedMotion, name }: SecretRevealProps) {
+export function SecretReveal({ phase, reducedMotion, name, announcement }: SecretRevealProps) {
   const suspense = phase === 'suspense';
   const opening = phase === 'opening';
   const revealed = opening || phase === 'shown';
@@ -45,13 +47,17 @@ export function SecretReveal({ phase, reducedMotion, name }: SecretRevealProps) 
           )}
         </div>
       )}
-      {revealed && name !== undefined && (
-        <p
-          className={`relative min-w-0 text-3xl font-extrabold wrap-anywhere text-primary ${opening ? 'reveal-name' : ''}`}
-        >
-          {name}
-        </p>
-      )}
+      {/* Sempre montada: uma região criada já com texto pode não ser anunciada (R94) */}
+      <div aria-live="polite" aria-atomic="true" className="relative min-w-0">
+        {revealed && name !== undefined && (
+          <p
+            className={`text-3xl font-extrabold wrap-anywhere text-primary ${opening ? 'reveal-name' : ''}`}
+          >
+            <span className="sr-only">{announcement} </span>
+            {name}
+          </p>
+        )}
+      </div>
     </div>
   );
 }

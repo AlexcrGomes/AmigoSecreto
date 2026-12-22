@@ -102,6 +102,29 @@ describe('SecretFriendCard', () => {
     expect(screen.getByText('••••••')).toBeInTheDocument();
   });
 
+  // ---- teclado e leitor de tela (US2 da 008) ----
+
+  it.each(['{Enter}', ' '])('revela e oculta com a tecla "%s" sem perder o foco', async (key) => {
+    server.use(
+      http.get('/api/v1/groups/g-1/my-secret-friend', () => HttpResponse.json({ name: 'Carla' })),
+    );
+    renderCard();
+    const button = screen.getByRole('button', { name: 'Revelar' });
+    button.focus();
+
+    await userEvent.keyboard(key);
+    expect(button).toHaveFocus();
+    expect(await screen.findByRole('button', { name: 'Ocultar' })).toBe(button);
+    expect(button).toHaveFocus();
+    expect(screen.getByText('Carla').closest('[aria-live="polite"]')).toHaveTextContent(
+      /^Seu amigo secreto é Carla$/,
+    );
+
+    await userEvent.keyboard(key);
+    expect(screen.getByRole('button', { name: 'Revelar' })).toBe(button);
+    expect(button).toHaveFocus();
+  });
+
   // ---- lista de desejos de quem o usuário tirou (US2 da 003) ----
 
   it('"Revelar" mostra também a lista de desejos; "Ocultar" esconde os dois', async () => {

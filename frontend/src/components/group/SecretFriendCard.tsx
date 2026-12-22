@@ -71,7 +71,12 @@ export function SecretFriendCard({
   return (
     <Card highlight className="text-center">
       <h2 className="text-lg font-semibold text-text">Seu amigo secreto</h2>
-      <SecretReveal phase={phase} reducedMotion={reducedMotion} name={friend.data?.name} />
+      <SecretReveal
+        phase={phase}
+        reducedMotion={reducedMotion}
+        name={friend.data?.name}
+        announcement="Seu amigo secreto é"
+      />
       {result && giftValue != null && (
         <p className="mb-2 text-sm text-text-muted">
           Valor do presente:{' '}

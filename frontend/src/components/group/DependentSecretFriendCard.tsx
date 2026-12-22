@@ -124,7 +124,12 @@ function DependentSecretFriendCard({
   return (
     <Card highlight className="text-center">
       <h2 className="text-lg font-semibold break-words text-text">Amigo secreto de {name}</h2>
-      <SecretReveal phase={phase} reducedMotion={reducedMotion} name={result?.secretFriend.name} />
+      <SecretReveal
+        phase={phase}
+        reducedMotion={reducedMotion}
+        name={result?.secretFriend.name}
+        announcement={`${name} tirou`}
+      />
       {friend && giftValue != null && (
         <p className="mb-2 text-sm text-text-muted">
           Valor do presente:{' '}
